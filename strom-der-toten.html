@@ -694,7 +694,7 @@ const SIDE={valveT:0,warden:0,key:false,keyDrop:null,lanternDone:false};
 
 /* ================= MAPS: each map swaps its data into the live tables, in place ================= */
 let MAPID='eisenhof';const MAPDEF={};
-const MS=()=>(MAPDEF[MAPID]||MAPDEF.eisenhof).str,zIn=i=>{const n=ZONES[i].n;return /^The /.test(n)?n:'the '+n;};
+const MS=()=>(MAPDEF[MAPID]||MAPDEF.eisenhof).str,zPow=()=>Math.max(0,zoneAt(POWER.x,POWER.y)),zMain=()=>Math.max(0,zoneAt(MAINFRAME.x,MAINFRAME.y)),zIn=i=>{const n=ZONES[i].n;return /^The /.test(n)?n:'the '+n;};
 function snapMap(){return {zones:ZONES.map(z=>({n:z.n,c:z.c})),rooms:ZR0.map(r=>r.slice()),doors:DOORS0.map(d=>({...d,z:d.z.slice()})),
  props:PROPS.map(r=>[r._b[0],r._b[1],r._b[2],r._b[3],r.t]),spawns:SPAWNS.map(q=>[q.x,q.y,q.z]),perks:PERKS.map(p=>[p.id,p.x,p.y]),lamps:LAMPS.map(a=>a.slice()),
  crates:CRATE_SPOTS.map(c=>[c.x,c.y,c.z]),wallbuys:WALLBUYS.map(w=>[w.x,w.y]),traps:TRAPS.map(t=>[t.x0,t.x1,t.y0,t.y1,t.sx,t.sy,t.z]),
@@ -1163,17 +1163,17 @@ MAPDEF.lichtspiel={
  crates:[[1980,1950,0],[2600,2900,1],[500,1560,2],[1700,260,3],[3000,2350,4],[3700,300,5],[1250,1600,6],[3540,1100,7],[500,2250,8],[4060,2500,9],[360,440,10]],
  wallbuys:[[1800,1868],[1000,1868],[2692,2380],[1148,800],[932,900]],
  traps:[[1000,1240,2680,2840,1180,2640,1],[360,600,1080,1240,640,1040,2]],
- objs:{power:[260,1820],forge:[3300,2120],mainframe:[1720,2300],chalk:[3540,1400],armory:[3360,1500],altar:[2160,740],vault:[4120,380],start:[2160,2060]},
- caps:[[900,2800,1],[200,700,2],[3480,1900,4],[1300,150,3],[4150,500,5],[3100,1600,6],[3700,750,7],[600,2780,8],[4150,2900,9],[150,480,10],[3050,400,3],[3100,700,6]],
- pads:[[2900,260,3,'Backstage'],[380,2700,8,'Boiler Room'],[900,360,10,'Nitrate Vault']],
+ objs:{power:[2560,120],forge:[3300,2120],mainframe:[3520,2300],chalk:[3540,1400],armory:[3360,1500],altar:[2160,740],vault:[4120,380],start:[2160,2060]},
+ caps:[],
+ pads:[[2760,740,6,'Stage'],[380,2700,8,'Boiler Room'],[900,360,10,'Nitrate Vault']],
  lanterns:[[240,1000],[1500,200],[2900,1500],[4100,400],[3000,2900]],
  valves:[[3400,800],[3600,760],[3400,1180],[3640,1620]],
- hints:[[1800,2120,Math.PI],[1320,2090,Math.PI],[1000,2080,Math.PI],[520,2000,-2.53]],
+ hints:[[2160,1900,-Math.PI/2],[2160,1450,-Math.PI/2],[1650,820,Math.PI],[1300,600,-Math.PI/2],[1900,260,0]],
  stencils:[['FOYER',2160,2200,0],['BOX OFFICE',2240,2810,1],['DRESSING',520,1250,2],['BACKSTAGE',2160,300,3],['BOOTH',3260,2330,4],['PROPS',3760,420,5],['AUDITORIUM',2160,1640,6],['ORGAN',3540,1250,7],['BOILERS',380,2450,8],['ALLEY',4060,2250,9],['NITRATE',620,420,10],['OFFICE',1150,2230,11]],
  wmat:['damask','brick','wood','brick','concrete','wood','damask','wood','metal','brick','concrete','wood'],
  outdoor:[0,1,0,0,0,0,0,0,0,1,0,0],
  ztint:[[9,4,-2],[0,1,6],[7,3,0],[2,1,3],[0,2,5],[4,2,-1],[8,0,0],[6,3,-1],[9,3,-3],[0,2,6],[0,3,2],[6,3,-1]],
- str:{lan:'theatre',valves:'Organ stops',valveDo:"pull all 4 in the sheet music's order within 25s",altar:'Center stage',ritualA:'Encore',ritualB:'on the mark',boss:'The Usher',bossV:'walks the aisles',vault:'Prop Cage',vaultL:'PROP CAGE',valveL:'ORGAN STOP',altarL:'CENTER STAGE',mainL:'SWITCHBOARD',main:'Switchboard',armL:'INSTRUMENT CAGE',arm:'Instrument cage',chalk:'PLAY  IN  ORDER',valveBad:'The organ shrieks and every stop resets',valveLost:'All four stops, in order, within 25 seconds',lost:'Silence',ritualDone:'A gift waits on the stage',altarCold:'The stage is dark',ritualGo:'Curtain up',ritualHow:'Hold the mark for 30 seconds of fighting'}
+ str:{papTele:true,lan:'theatre',valves:'Organ stops',valveDo:"pull all 4 in the sheet music's order within 25s",altar:'Center stage',ritualA:'Encore',ritualB:'on the mark',boss:'The Usher',bossV:'walks the aisles',vault:'Prop Cage',vaultL:'PROP CAGE',valveL:'ORGAN STOP',altarL:'CENTER STAGE',mainL:'SWITCHBOARD',main:'Switchboard',armL:'INSTRUMENT CAGE',arm:'Instrument cage',chalk:'PLAY  IN  ORDER',valveBad:'The organ shrieks and every stop resets',valveLost:'All four stops, in order, within 25 seconds',lost:'Silence',ritualDone:'A gift waits on the stage',altarCold:'The stage is dark',ritualGo:'Curtain up',ritualHow:'Hold the mark for 30 seconds of fighting'}
 };
 applyLayout(false);
 function paintProps(f){
@@ -1790,11 +1790,11 @@ function buildPause(){
  const rp=P.slots.length?P.slots.map(k=>{const p=pdef(k);return `<div class="prow" style="--rc:${RRAR[p.r].c}"><canvas data-perk="${k}" width="92" height="92"></canvas><div><b>${p.n}</b>${p.max>1?' · Lv '+A(k)+' / '+p.max:''}<span style="color:${RRAR[p.r].c}">${RRAR[p.r].n}</span><span>${p.d(Math.max(1,A(k)))}</span></div></div>`;}).join(''):'<div class="qlog"><div>None yet. Clear a round to pick one.</div></div>';
  const mp=PERKS.filter(q=>P.perks.has(q.id)).map(q=>`<span class="chip" style="border-color:${q.c}">${q.n}</span>`).join(' ')||'<span class="chip">None</span>';
  const q=[];const Q=QUEST;
- q.push([Q.step>=4,Q.step<4,'Pack-a-Punch: '+(Q.step===0?'restore power':Q.step===1?`capacitors ${Q.caps.filter(Boolean).length}/3`:Q.step===2?'install capacitors':Q.step===3?`souls ${Q.souls}/${Q.need}`:'online')]);
+ q.push([Q.step>=4,Q.step<4,'Pack-a-Punch: '+(Q.step===0?'restore power':Q.step===1?(MS().papTele?'link the '+PADS[0].n.toLowerCase()+' teleporter':`capacitors ${Q.caps.filter(Boolean).length}/3`):Q.step===2?'install capacitors':Q.step===3?`souls ${Q.souls}/${Q.need}`:'online')]);
  q.push([SIDE.lanternDone,LANTERNS.some(l=>l.hit)&&!SIDE.lanternDone,`Ghost lanterns: shot ${LANTERNS.filter(l=>l.hit).length} / 5 (they're hidden around the ${MS().lan})`]);
  q.push([ARMORY.open,SIDE.valveT>0,active[7]?MS().valves+': '+MS().valveDo:MS().valves+': open the '+ZONES[7].n+' first']);
  q.push([ALTAR.state===2,ALTAR.state===1,active[6]?(ALTAR.state===1?`${MS().ritualA}: ${Math.floor(ALTAR.prog)}/30s ${MS().ritualB}`:MS().altar+': start the '+(MAPID==='eisenhof'?'ritual':'encore')+' (needs power)'):MS().altar+': open the '+ZONES[6].n+' first']);
- q.push([TELE.allLinked,!!TELE.linking||PADS.some(x=>x.state===2),`Teleporters: ${PADS.filter(x=>x.state===2).length} / 3 pads linked to the ${ZONES[0].n} ${MS().main}`]);
+ q.push([TELE.allLinked,!!TELE.linking||PADS.some(x=>x.state===2),`Teleporters: ${PADS.filter(x=>x.state===2).length} / 3 pads linked to the ${ZONES[zMain()].n} ${MS().main}`]);
  const eggDone=()=>[power,QUEST.step>=4,SIDE.lanternDone,ARMORY.open,ALTAR.state===2,TELE.allLinked,VAULT.open].filter(Boolean).length;
  q.push([VAULT.open,SIDE.warden===1||SIDE.key,!active[5]?MS().boss+': open the '+ZONES[5].n+' first':SIDE.warden===0?MS().boss+': appears from round 6':SIDE.warden===1&&!SIDE.key?MS().boss+': kill him for his key':SIDE.key?MS().vault+': use the key':MS().vault+': opened']);
  q.push([EGG.state===3,EGG.state>=1&&EGG.state<3,EGG.state===0?`??? · ${eggDone()} / 7 objectives done`:EGG.state===1?'The power switch is humming. Overload it.':EGG.state===2?'Kill the Stromwächter':'Easter egg complete']);
@@ -1883,20 +1883,21 @@ function useAction(){
   if(own){if(own.reserve>=own.maxRes&&own.ammo>=magOf(own))return;if(!pay(Math.round(w.cost/2)))return;own.reserve=own.maxRes;own.ammo=magOf(own);sfx('buy');}
   else{if(!pay(w.cost))return;const g=makeGun(round,0,{type:w.type,rar:0,elem:null});g.name='Issue '+TYPES[w.type].label;g.maker='Wall stock';g.wb=w.type;giveGun(g);sfx('buy');}}
  else if(t.kind==='trap'){const tr=t.ref;if(!power){sfx('deny');announce('No power','Traps run on the generator',1);return;}if(tr.on>0||tr.cd>0){sfx('deny');return;}if(!pay(tr.cost))return;tr.on=15;sfx('trap');}
- else if(t.kind==='power'){if(power){if(EGG.state===1)startEgg();return;}power=true;powerT=gtime;flash=.5;cv.classList.add('powering');cv.classList.remove('nopower');sfx('power');ambPower();announce('Power restored','Perks and traps online. Capacitors are scattered around the compound.',1);QUEST.step=1;}
+ else if(t.kind==='power'){if(power){if(EGG.state===1)startEgg();return;}power=true;powerT=gtime;flash=.5;cv.classList.add('powering');cv.classList.remove('nopower');sfx('power');ambPower();if(MS().papTele)announce('Power restored','Perks and traps online. Charge the '+PADS[0].n+' teleporter, then link it at the '+MS().main+' in '+zIn(zMain())+'.',1);else announce('Power restored','Perks and traps online. Capacitors are scattered around the compound.',1);QUEST.step=1;}
  else if(t.kind==='forge'){
-  if(QUEST.step<2){sfx('deny');announce('Pack-a-Punch is dead',QUEST.step===0?'It needs power first':'It needs three capacitors',1);return;}
+  if(QUEST.step<2){sfx('deny');announce('Pack-a-Punch is dead',QUEST.step===0?'It needs power first':MS().papTele?'Link the '+PADS[0].n+' teleporter first':'It needs three capacitors',1);return;}
   if(QUEST.step===2){QUEST.step=3;sfx('forge');FORGE.anim=1.5;announce('Capacitors installed','Pack-a-Punch hungers. Kill zombies near it.',1);return;}
   if(QUEST.step===3){sfx('deny');return;}
   const g=P.guns[P.cur];if(g.forged){sfx('deny');announce('Already Pack-a-Punched','',1);return;}if(!pay(5000))return;forgeGun(g);}
  else if(t.kind==='valve'){}
  else if(t.kind==='altar'){if(!power){sfx('deny');announce(MS().altarCold,'It needs power',1);return;}ALTAR.state=1;ALTAR.prog=0;sfx('power');announce(MS().ritualGo,MS().ritualHow,1);}
  else if(t.kind==='window'){repairWindow(t.ref);}
- else if(t.kind==='pad'){const q=t.ref;if(!power){sfx('deny');announce('No power','Teleporters need '+zIn(8)+' online',1);return;}
-  if(q.state===0){if(TELE.linking){sfx('deny');announce('Already linking','Finish the '+TELE.linking.n+' pad first',1);return;}q.state=1;TELE.linking=q;TELE.linkT=45;sfx('power');announce('Pad charging','Reach the '+MS().main+' in '+zIn(0)+' within 45s',1);}
+ else if(t.kind==='pad'){const q=t.ref;if(!power){sfx('deny');announce('No power','Teleporters need '+zIn(zPow())+' online',1);return;}
+  if(q.state===0){if(TELE.linking){sfx('deny');announce('Already linking','Finish the '+TELE.linking.n+' pad first',1);return;}q.state=1;TELE.linking=q;TELE.linkT=45;sfx('power');announce('Pad charging','Reach the '+MS().main+' in '+zIn(zMain())+' within 45s',1);}
   else if(q.state===2){if(q.cd>0){sfx('deny');return;}if(!pay(teleCost()))return;q.cd=40;teleport(MAINFRAME.x,MAINFRAME.y+60);}}
  else if(t.kind==='mainframe'){
   if(TELE.linking){const q=TELE.linking;q.state=2;TELE.linking=null;TELE.linkT=0;sfx('forge');flash=.4;const n=PADS.filter(x=>x.state===2).length;
+   if(MS().papTele&&q===PADS[0]&&QUEST.step<4){QUEST.step=4;FORGE.anim=2;shake=10;announce('Pack-a-Punch online','The '+q.n+' teleporter now drops you beside it · 5000 per upgrade',1);if(n===3&&!TELE.allLinked){TELE.allLinked=true;takePup({k:'ammo'});}return;}
    if(n===3&&!TELE.allLinked){TELE.allLinked=true;takePup({k:'ammo'});announce('All pads linked','Teleporting now costs half',1);}else announce(q.n+' pad linked',n+' / 3 linked',1);return;}
   const linked=PADS.filter(x=>x.state===2);if(!linked.length){sfx('deny');announce(MS().main+' offline','Charge a teleporter pad, then link it here',1);return;}
   if(TELE.mcd>0){sfx('deny');return;}if(!pay(teleCost()))return;TELE.mcd=30;const q=pick(linked);teleport(q.x,q.y+56);}
@@ -3529,10 +3530,10 @@ function cmpHTML(n,c){
  if(n.traitDesc)h+=`<div class="el" style="color:${RAR[n.ri].c}">${n.traitDesc}</div><div class="flav">${n.flavor}</div>`;
  return h;
 }
-function sideLine(){if(TELE.linking)return `Link the ${TELE.linking.n} pad at the Mainframe · ${Math.ceil(TELE.linkT)}s`;if(SIDE.valveT>0)return `Valves ${VALVES.filter(v=>v.on).length} / 4 · ${Math.ceil(SIDE.valveT)}s left`;if(ALTAR.state===1)return `Ritual ${Math.floor(ALTAR.prog)} / 30s · stay in the circle`;if(SIDE.key)return "Warden's Key: open the Cell Vault";return '';}
+function sideLine(){if(TELE.linking)return `Link the ${TELE.linking.n} pad at the ${MS().main} · ${Math.ceil(TELE.linkT)}s`;if(SIDE.valveT>0)return `${MS().valves} ${VALVES.filter(v=>v.on).length} / 4 · ${Math.ceil(SIDE.valveT)}s left`;if(ALTAR.state===1)return `${MS().ritualA} ${Math.floor(ALTAR.prog)} / 30s · ${MAPID==='eisenhof'?'stay in the circle':'hold the mark'}`;if(SIDE.key)return MS().boss.replace(/^The /,'')+"'s Key: open the "+MS().vault;return '';}
 function objText(){
  const q=QUEST;
- let o=q.step===0?'Restore power in '+zIn(8):q.step===1?`Recover capacitors ${q.caps.filter(Boolean).length} / 3 · ${CAPS.filter((c,i)=>!q.caps[i]).map(c=>ZONES[c.z].n).join(', ')}`:q.step===2?'Install the capacitors at Pack-a-Punch in '+zIn(4):q.step===3?`Feed Pack-a-Punch: kill zombies near it ${q.souls} / ${q.need}`:'Pack-a-Punch is online · 5000 to upgrade a gun';
+ let o=q.step===0?'Restore power in '+zIn(zPow()):q.step===1?(MS().papTele?(TELE.linking===PADS[0]?`Reach the ${MS().main} in ${zIn(zMain())} · ${Math.ceil(TELE.linkT)}s`:`Charge the ${PADS[0].n} teleporter, then link it at the ${MS().main}`):`Recover capacitors ${q.caps.filter(Boolean).length} / 3 · ${CAPS.filter((c,i)=>!q.caps[i]).map(c=>ZONES[c.z].n).join(', ')}`):q.step===2?'Install the capacitors at Pack-a-Punch in '+zIn(4):q.step===3?`Feed Pack-a-Punch: kill zombies near it ${q.souls} / ${q.need}`:'Pack-a-Punch is online · 5000 to upgrade a gun';
  const cz=ZONES[CRATE_SPOTS[CRATE.spot].z].n;
  const sl=sideLine();return `${o}<small>${sl||(CRATE.away?'Mystery Box is moving…':'Mystery Box: '+cz)}</small>`;
 }
@@ -3641,8 +3642,8 @@ const MAPS=[
   desc:'A walled iron works gone dark. Twelve rooms behind locked doors, a power station at the far end, and a Pack-a-Punch that has to be woken up piece by piece.',
   tags:()=>[ZONES.length+' rooms',PERKS.length+' perk machines','Pack-a-Punch','Teleporters','Mystery Box','Side quests']},
  {id:'lichtspiel',name:'Lichtspielhaus',loc:'Map 02 · Picture palace',available:true,
-  desc:'A grand old cinema that never stopped its last show. Fight from the marble foyer into a rotting auditorium, get the boilers running, and the projector rolls again: anything that crosses its beam throws a shadow on the screen.',
-  tags:()=>['12 rooms','7 perk machines','Pack-a-Punch','Pipe organ puzzle','Rain-soaked street','Side quests']},
+  desc:'A grand old cinema that never stopped its last show. Fight from the marble foyer through a rotting auditorium to the power switch behind the stage, then link the stage teleporter to wake Pack-a-Punch. With the lights on, the projector rolls again and anything crossing its beam throws a shadow on the screen.',
+  tags:()=>['12 rooms','7 perk machines','Teleporter Pack-a-Punch','Pipe organ puzzle','Rain-soaked street','Side quests']},
  {id:'m3',name:'Classified',loc:'Map 03',available:false,teaser:'Coming soon'},
  {id:'m4',name:'Classified',loc:'Map 04',available:false,teaser:'Coming soon'}];
 const MODES=[
