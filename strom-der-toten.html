@@ -406,7 +406,7 @@ body.pad #game.ingame #cv{cursor:none}
 .lbname:focus{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .lbname::placeholder{color:#5d6672}
 .lbhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.lbmodes{display:flex;gap:4px}
+.lbmodes,.lbmaps{display:flex;gap:4px;flex-wrap:wrap}.lbmaps{margin-top:10px}.lbmaps button{font:700 11px var(--body);color:var(--dim);border:1px solid var(--line);background:transparent;border-radius:3px;padding:7px 10px;cursor:pointer}.lbmaps button.on{background:var(--gold);color:#1a0a08;border-color:var(--gold)}.lbmaps button:last-child{margin-left:auto}.lbmap{display:block;color:var(--dim);font-size:11px;white-space:nowrap}
 .lbmodes button{all:unset;cursor:pointer;font:700 12px var(--body);letter-spacing:.14em;text-transform:uppercase;padding:6px 12px;border:1px solid var(--line);border-radius:3px;color:var(--dim)}
 .lbmodes button.on{color:#1a0a08;background:var(--gold);border-color:var(--gold)}
 .lbwrap{margin-top:10px;max-height:min(52vh,460px);overflow:auto;border:1px solid var(--line);border-radius:3px}
@@ -529,7 +529,7 @@ body.pad #game.ingame #cv{cursor:none}
         </section>
         <section id="tab-lb" class="tab" hidden>
           <div class="lbhead"><div class="lbl msh">Leaderboard · ranked by round</div><div class="lbmodes" id="lbModes"><button type="button" data-m="std" class="on">Standard</button><button type="button" data-m="chaos">Chaos</button></div></div>
-          <div class="lbwrap" id="lbTable"></div>
+          <div class="lbmaps" id="lbMaps" role="group" aria-label="Filter by map"><button type="button" data-map="all" class="on" aria-pressed="true">All maps</button><button type="button" data-map="Eisenhof" aria-pressed="false">Eisenhof</button><button type="button" data-map="Lichtspielhaus" aria-pressed="false">Lichtspielhaus</button><button type="button" id="lbRefresh" aria-label="Refresh leaderboard">Refresh</button></div><div class="lbwrap" id="lbTable" aria-live="polite"></div>
         </section>
       </main>
     </div>
@@ -557,7 +557,7 @@ body.pad #game.ingame #cv{cursor:none}
       <div class="lbl" id="overSub"></div>
       <div class="stats"><div><b id="sKills">0</b><span class="lbl">Kills</span></div><div><b id="sPts">0</b><span class="lbl">Points earned</span></div><div><b id="sBest">1</b><span class="lbl">Best round</span></div></div>
       <p>Best gun this run: <b id="sGun"></b></p>
-      <p id="sAugs"></p>
+      <p id="sAugs"></p><p id="sRunStats"></p>
       <div class="lbover" id="lbOver"></div>
       <div class="modes"><button class="go-btn" id="bAgain" type="button">Run it back</button><button class="go-btn ghost" id="bMenu2" type="button">Main menu</button></div>
     </div>
@@ -572,7 +572,15 @@ let W=0,H=0,DPR=1,ZOOM=1;
 const rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return Math.abs(d);};
 /* ---------- settings (saved per browser) and graphics quality ---------- */
-const SET=Object.assign({gfx:'auto',rig3d:true,shake:true,assist:true,dmgNums:true,vol:.85,fps:false},(()=>{try{return JSON.parse(localStorage.getItem('strom.settings')||'{}')||{};}catch(e){return {};}})());
+const SET=(()=>{
+ const defaults={gfx:'auto',rig3d:true,shake:true,assist:true,dmgNums:true,vol:.85,fps:false,muted:false};
+ try{const saved=JSON.parse(localStorage.getItem('strom.settings')||'{}');
+  if(!saved||typeof saved!=='object')return defaults;
+  if(['auto','high','medium','low'].includes(saved.gfx))defaults.gfx=saved.gfx;
+  if(typeof saved.vol==='number'&&Number.isFinite(saved.vol))defaults.vol=clamp(saved.vol,0,1);
+  for(const k of ['rig3d','shake','assist','dmgNums','fps','muted'])if(typeof saved[k]==='boolean')defaults[k]=saved[k];
+ }catch(e){}return defaults;
+})();
 function saveSet(){try{localStorage.setItem('strom.settings',JSON.stringify(SET));}catch(e){}}
 const QPRESET={high:{dprMax:2,ls:2,haze:true,mode:'mul',bake:4,cheap:false,fx:1,rigQ:1},medium:{dprMax:1.5,ls:3,haze:false,mode:'mul',bake:4,cheap:false,fx:1,rigQ:.9},low:{dprMax:1,ls:4,haze:false,mode:'alpha',bake:6,cheap:true,fx:.5,rigQ:.9}};
 const QORDER=['low','medium','high'];
@@ -1556,7 +1564,7 @@ function pushOut(e){
 }
 
 /* ================= AUDIO ================= */
-let AC=null,NB=null,MASTER=null,REV=null,muted=false,lastShot=0,lastHit=0;
+let AC=null,NB=null,MASTER=null,REV=null,muted=SET.muted,lastShot=0,lastHit=0;
 function initAudio(){if(AC)return;try{
  AC=new(window.AudioContext||window.webkitAudioContext)();const sr=AC.sampleRate,len=sr*2;NB=AC.createBuffer(1,len,sr);const d=NB.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
  const comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=6;comp.attack.value=.002;comp.release.value=.2;comp.connect(AC.destination);
@@ -1741,11 +1749,12 @@ const stickL={id:null,ox:0,oy:0,dx:0,dy:0},stickR={id:null,ox:0,oy:0,dx:0,dy:0};
 const playing=()=>state==='play'||state==='between'||state==='cleared';
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;wakeAudio();if(padMode)setPad(false);
  if(state==='menu'||state==='over'||state==='pick'||state==='dying')return;
- if(k==='escape'||k==='p'){togglePause();return;}
+ if(k==='escape'||k==='p'){if(!e.repeat){e.preventDefault();togglePause();}return;}
  if(state==='paused'||e.repeat)return;
  if(k==='r')startReload();else if(k==='q')swapGun();else if(k==='e')useAction();else if(k==='m')toggleMute();else if(k==='v'||k==='f')melee();else if(k==='g')throwNade();else if(k==='c')goProne();});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=false;if(playing())togglePause();});
+function resetInput(){for(const k in keys)keys[k]=false;mouse.down=false;for(const s of [stickL,stickR]){s.id=null;s.dx=s.dy=0;}P.useHeld=false;}
+addEventListener('blur',()=>{resetInput();if(playing())togglePause();});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
  wakeAudio();
@@ -1764,13 +1773,13 @@ function setTouch(){if(touchMode)return;touchMode=true;$('tbtns').hidden=false;$
 function tap(id,fn){const el=$(id);const up=()=>el.classList.remove('press');for(const ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,up);el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();wakeAudio();el.classList.add('press');if(playing())fn();});}
 tap('bNade',()=>throwNade());tap('bProne',()=>goProne());tap('bSprint',()=>{if(P.drink)return;P.sprintToggle=!P.sprintToggle;});tap('bKnife',()=>melee());{const bu=$('bUse');bu.addEventListener('pointerdown',()=>{P.useHeld=true;});for(const ev of ['pointerup','pointercancel','pointerleave'])bu.addEventListener(ev,()=>{P.useHeld=false;});}tap('bUse',()=>useAction());tap('bSwap',()=>swapGun());tap('bRel',()=>startReload());
 $('bPause').onclick=()=>togglePause();$('bMute').onclick=()=>toggleMute();
-function toggleMute(){muted=!muted;if(AMB)AMB.out.gain.value=muted?0:1;$('bMute').textContent=muted?'Sound off':'Sound on';}
+function toggleMute(){muted=!muted;SET.muted=muted;if(AMB)AMB.out.gain.value=muted?0:1;saveSet();$('bMute').textContent=muted?'Sound off':'Sound on';}
 function togglePause(){
- if(state==='paused'){state=prevState;$('ovPause').hidden=true;closePauseSets();wakeAudio();return;}
- if(playing()){prevState=state;state='paused';$('pauseInfo').textContent=(LAYOUT_CHAOS?'Chaos · ':'')+`Round ${round} · ${P.kills} kill${P.kills===1?'':'s'} · ${P.pts.toLocaleString()} points`;buildPause();$('ovPause').hidden=false;$('bResume').focus();}
+ if(state==='paused'){resetInput();resetQuit();state=prevState;$('ovPause').hidden=true;closePauseSets();wakeAudio();return;}
+ if(playing()){resetInput();resetQuit();prevState=state;state='paused';$('pauseInfo').textContent=MAPS.find(m=>m.id===MAPID).name+' · '+(LAYOUT_CHAOS?'Chaos':'Standard')+' · '+`Round ${round} · ${P.kills} kill${P.kills===1?'':'s'} · ${P.pts.toLocaleString()} points`;buildPause();$('ovPause').hidden=false;$('bResume').focus();}
 }
 $('bResume').onclick=togglePause;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing())togglePause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();if(playing())togglePause();}});
 
 /* ================= ACTIONS ================= */
 function wDetail(g,slot){
@@ -1876,7 +1885,7 @@ function useAction(){
   if(CRATE.busy>0||CRATE.offer)return;if(!pay(CRATE.cost))return;
   CRATE.uses++;CRATE.busy=CRATE.dur;CRATE.lt=0;CRATE.cyc=null;CRATE.moth=CRATE.uses>=4&&Math.random()<.2&&CRATE_SPOTS.some((s,i)=>i!==CRATE.spot&&active[s.z]);sfx('buy');
  }
- else if(t.kind==='perk'){const p=t.ref;if(P.perks.has(p.id))return;if(p.id==='qr'&&P.qrUses>=3){sfx('deny');return;}if(P.perks.size>=4){sfx('deny');announce('Perk limit reached','You can hold 4 perks',1);return;}if(!power&&!p.np){sfx('deny');announce('No power','Turn it on in the Power Station',1);return;}if(!pay(p.cost))return;
+ else if(t.kind==='perk'){const p=t.ref;if(P.perks.has(p.id))return;if(p.id==='qr'&&P.qrUses>=3){sfx('deny');return;}if(P.perks.size>=4){sfx('deny');announce('Perk limit reached','You can hold 4 perks',1);return;}if(!power&&!p.np){sfx('deny');announce('No power','Turn it on in '+zIn(zPow()),1);return;}if(!pay(p.cost))return;
   applyPerk(p);sfx('buy');}
  else if(t.kind==='wall'&&t.ref.type==='bowie'){if(P.bowie)return;if(!pay(3000))return;P.bowie=true;sfx('buy');announce('Bowie Knife','Longer reach, heavier hits',1);}
  else if(t.kind==='wall'){const w=t.ref;const own=P.guns.find(g=>g&&g.wb===w.type);
@@ -3618,15 +3627,15 @@ function frame(now){
  if(state!=='menu')drawHintGlow();if(!power&&state!=='menu')drawEyes(ctx2);
  requestAnimationFrame(frame);
 }
-const AQ={acc:0,n:0,t:0,good:0,cool:4,ceil:2};
+const AQ={acc:0,n:0,t:0,good:0,cool:4};
 function setQuality(lv){if(lv===qLevel&&QL.ls===QPRESET[lv].ls)return;qLevel=lv;const bk=QL.bake;Object.assign(QL,QPRESET[lv]);if(QL.bake!==bk)LVER++;resize();const n=$('gfxNow');if(n)n.textContent=lv[0].toUpperCase()+lv.slice(1);}
 function autoQuality(rdt){if(!(rdt>0&&rdt<1))return;AQ.fpsAcc=(AQ.fpsAcc||0)+rdt;AQ.fpsN=(AQ.fpsN||0)+1;if(AQ.fpsAcc>=.5){AQ.fps=Math.round(AQ.fpsN/AQ.fpsAcc);AQ.fpsAcc=0;AQ.fpsN=0;}
  if(SET.gfx!=='auto'||!(state==='play'||state==='between'||state==='cleared'||state==='dying'))return;
  AQ.cool-=rdt;AQ.acc+=Math.min(rdt,.1);AQ.n++;AQ.t+=rdt;if(AQ.t<2.5)return;const avg=AQ.acc/AQ.n;AQ.acc=0;AQ.n=0;AQ.t=0;if(AQ.cool>0)return;
  const i=QORDER.indexOf(qLevel);
- if(avg>1/46&&i>0){AQ.ceil=i-1;setQuality(QORDER[i-1]);AQ.cool=4;AQ.good=0;}
+ if(avg>1/46&&i>0){setQuality(QORDER[i-1]);AQ.cool=4;AQ.good=0;}
  else if(avg>1/32&&i===0&&RIGON&&!AQ.rigOff){AQ.rigOff=true;announce('Classic characters','3D characters paused to keep the game smooth',true);}
- else if(avg<1/57){AQ.good+=2.5;if(AQ.good>=25&&i<AQ.ceil){setQuality(QORDER[i+1]);AQ.cool=4;AQ.good=0;}}else AQ.good=0;}
+ else if(avg<1/57){AQ.good+=2.5;if(AQ.good>=25){if(AQ.rigOff&&SET.rig3d){AQ.rigOff=false;AQ.cool=15;}else if(i<QORDER.length-1){setQuality(QORDER[i+1]);AQ.cool=10;}AQ.good=0;}}else AQ.good=0;}
 const ctx2=$('cv2').getContext('2d');let hintShown=false;
 function drawHintGlow(){
  const on=!power&&state!=='menu';if(!on&&!hintShown)return;ctx2.setTransform(1,0,0,1,0,0);ctx2.clearRect(0,0,$('cv2').width,$('cv2').height);hintShown=on;if(!on)return;
@@ -3651,7 +3660,7 @@ const MODES=[
  {id:'chaos',name:'Chaos',c:'#d23a2e',desc:'Rooms are reshuffled and doors rewired every run. Door prices change, and so does the way to power.'}];
 const TIPS=['Knife kills pay double points. A Bowie Knife wall buy hits harder and reaches further.',
  'Power is off when you spawn. The world stays grey until you find the switch, and some say the floor points the way.',
- 'Pack-a-Punch needs power, three capacitors hidden somewhere new each run, and souls from zombies killed near it.',
+ 'Pack-a-Punch has a different activation sequence on each map. Check Intel before deploying.',
  'The Mystery Box holds your gun for about 12 seconds before it sinks back in. Spin it enough and it may pack up and move.',
  'You can only hold four perks. Choose the order that keeps you alive.',
  'Augments cap at seven slots. Once they are full, new picks can only level up the ones you have.',
@@ -3675,15 +3684,16 @@ const INTEL=[
  ['Turn on the power','You start in a dark grey world. Find the switch to bring back colour and light and to switch on perks, traps and the teleporters.','#f0b347'],
  ['Wake Pack-a-Punch','With power on, find three capacitors, install them, then feed it souls by killing zombies close by. After that it upgrades any gun.','#ff8a1f'],
  ['Mystery Box','Spin it for a random gun, including Wonder weapons. Grab it before it sinks back in. The box starts somewhere new every run and may move after a few spins.','#e8c547'],
- ['Perks','Perk machines need power. Drink one and you cannot shoot for a moment. You can hold four.','#4fd16a'],
+ ['Perks','Most perk machines need power. The self-revive perk works without it. Drink one and you cannot shoot for a moment. You can hold four.','#4fd16a'],
  ['Augments','Clear a round and choose one of three cards. Rarer cards hit harder. Seven slots, with a reroll if nothing fits.','#b65cff'],
  ['Windows','Zombies tear the boards off windows and climb in. Hold Use to rebuild them.','#8a95a3'],
  ['Side objectives','Lanterns, a valve puzzle, a ritual altar and a locked vault are hidden around the map. Each pays off.','#38f2d6'],
  ['Grenades','You carry up to four frags and get two back every round. A Cymbal Monkey from the box takes over that slot and pulls the horde away from you. Monkeys only come back with a Max Ammo.','#9aa3ad'],
  ['The Easter egg','Finish every objective on the map and something answers. The reward cannot be found any other way.','#7fd8ff']];
-let selMap=0,selMode=(()=>{try{return localStorage.getItem('strom.mode')==='chaos'?1:0;}catch(e){return 0;}})(),menuT0=performance.now(),EMB=[];
+let selMap=(()=>{try{const i=MAPS.findIndex(m=>m.available&&m.id===localStorage.getItem('strom.map'));return i<0?0:i;}catch(e){return 0;}})(),selMode=(()=>{try{return localStorage.getItem('strom.mode')==='chaos'?1:0;}catch(e){return 0;}})(),menuT0=performance.now(),EMB=[];
 function bestKey(mi,mo){const m=MAPS[mi].id;return 'graveloot.best'+(m==='eisenhof'?'':'.'+m)+(MODES[mo].id==='chaos'?'.chaos':'');}
-function getBest(mi,mo){try{return +localStorage.getItem(bestKey(mi,mo))||0;}catch(e){return 0;}}
+function getBest(mi,mo){try{const n=Number(localStorage.getItem(bestKey(mi,mo)));return Number.isSafeInteger(n)&&n>=0?n:0;}catch(e){return 0;}}
+function saveBest(mi,mo,round){const old=getBest(mi,mo);const isBest=round>old;const best=Math.max(old,round);if(isBest){try{localStorage.setItem(bestKey(mi,mo),String(best));}catch(e){}}return {best,isBest};}
 function getStats(){try{return JSON.parse(localStorage.getItem('strom.stats')||'{}')||{};}catch(e){return {};}}
 function drawMapPrev(c,mi,scramble){
  const g=c.getContext('2d'),w=c.width,h=c.height,sx=w/GW,sy=h/GH;g.setTransform(1,0,0,1,0,0);g.fillStyle='#07080a';g.fillRect(0,0,w,h);
@@ -3706,7 +3716,7 @@ function buildMenu(){
   if(m.available){const c=document.createElement('canvas');c.width=216;c.height=152;b.appendChild(c);drawMapPrev(c,i,false);}
   else{b.setAttribute('aria-disabled','true');const c=document.createElement('canvas');c.width=108;c.height=76;b.appendChild(c);drawMapPrev(c,i,false);const lk=document.createElement('span');lk.className='lk';lk.innerHTML=lockSvg+'<span></span>';lk.lastChild.textContent=m.teaser.toUpperCase();b.appendChild(lk);}
   const t=document.createElement('b');t.textContent=m.name;const sm=document.createElement('small');sm.textContent=m.loc;b.append(t,sm);
-  b.onclick=()=>{if(!m.available){b.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:220});return;}selMap=i;buildMenu();};
+  b.onclick=()=>{if(!m.available){b.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:220});return;}selMap=i;try{localStorage.setItem('strom.map',m.id);}catch(e){}buildMenu();refreshIntel();refreshTip();};
   ml.appendChild(b);});
  const m=MAPS[selMap];$('mapLoc').textContent=m.loc;$('mapName').textContent=m.name;$('mapDesc').textContent=m.desc;
  const tg=$('mapTags');tg.innerHTML='';for(const x of m.tags()){const s=document.createElement('span');s.textContent=x;tg.appendChild(s);}
@@ -3732,9 +3742,16 @@ function buildRecords(){
 }
 document.querySelectorAll('.mnav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mnav button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b);});
  for(const t of ['play','col','intel','ctl','rec','lb','set'])$('tab-'+t).hidden=t!==b.dataset.tab;if(b.dataset.tab==='lb')LB.load();});
-(function(){const il=$('intelList');for(const [t,p,c] of INTEL){const d=document.createElement('div');d.style.setProperty('--ic',c);d.innerHTML='<b></b><p></p>';d.children[0].textContent=t;d.children[1].textContent=p;il.appendChild(d);}})();
-let tipI=Math.floor(Math.random()*TIPS.length);function nextTip(){const el=$('tipText');el.classList.add('fade');setTimeout(()=>{tipI=(tipI+1)%TIPS.length;el.textContent=TIPS[tipI];el.classList.remove('fade');},400);}
-$('tipText').textContent=TIPS[tipI];setInterval(()=>{if(state==='menu')nextTip();},7000);
+function refreshIntel(){
+ const il=$('intelList'),theatre=MAPS[selMap].id==='lichtspiel';il.replaceChildren();
+ for(const [t,p,c] of INTEL){const d=document.createElement('div');d.style.setProperty('--ic',c);d.innerHTML='<b></b><p></p>';d.children[0].textContent=t;
+  d.children[1].textContent=t==='Wake Pack-a-Punch'&&theatre?'Restore power backstage. Charge the Stage teleporter, link it at the Switchboard in the Projection Booth, then upgrade your gun. No capacitors required.':t==='Side objectives'&&theatre?'Ghost lanterns, organ stops, the center-stage encore and Prop Cage each offer rewards.':t==='Turn on the power'&&theatre?'Find the switch in Backstage to restore colour, perks, traps and teleporters.':p;il.appendChild(d);}
+}
+refreshIntel();
+let tipI=Math.floor(Math.random()*TIPS.length);
+function refreshTip(){const el=$('tipText');el.textContent=tipI===2?(MAPS[selMap].id==='lichtspiel'?'To unlock weapon upgrades, restore power backstage and link the Stage teleporter at the Switchboard.':'Weapon upgrades need power, three hidden capacitors and kills near the upgrade station.'):TIPS[tipI];el.classList.remove('fade');}
+function nextTip(){const el=$('tipText');el.classList.add('fade');setTimeout(()=>{tipI=(tipI+1)%TIPS.length;refreshTip();},400);}
+refreshTip();setInterval(()=>{if(state==='menu')nextTip();},7000);
 setInterval(()=>{if(state==='menu'&&MODES[selMode].id==='chaos'&&!$('tab-play').hidden)drawMapPrev($('mapPrev'),selMap,true);},900);
 /* ---------- collection ---------- */
 const CCAT={8:{n:'Easter egg',c:'#7fd8ff'},6:{n:'Wonder',c:'#38f2d6'},5:{n:'Exotic',c:'#e8c547'},4:{n:'Legendary',c:'#ff8a1f'},9:{n:'Special',c:'#ff5a3c'}};
@@ -3795,7 +3812,7 @@ function fTarget(){let m=null;for(const n of NADES)if(n.kind==='monkey'&&n.lande
 function throwNade(){
  if(!playing()||P.drink||P.nadeCd>0)return;if(P.nades<=0){if(!P.nadeWarn||gtime-P.nadeWarn>1.5){P.nadeWarn=gtime;sfx('deny');}return;}
  P.nades--;P.nadeCd=.55;sfx('pin');
- const aiming=gtime-(P.aimT??-9)<.45,a=aiming?P.aim:(P.faceA??P.aim);let dist=300;if(!touchMode&&aiming){const wx=mouse.x/ZOOM+CAM.x,wy=mouse.y/ZOOM+CAM.y;dist=Math.hypot(wx-P.x,wy-P.y);}P.faceA=a;
+ const aiming=gtime-(P.aimT??-9)<.45,a=aiming?P.aim:(P.faceA??P.aim);let dist=300;if(!touchMode&&!padMode&&aiming){const wx=mouse.x/ZOOM+CAM.x,wy=mouse.y/ZOOM+CAM.y;dist=Math.hypot(wx-P.x,wy-P.y);}P.faceA=a;
  dist=clamp(dist,90,420);const kind=P.tac==='monkey'?'monkey':'frag';
  NADES.push({kind,x:P.x,y:P.y,sx:P.x,sy:P.y,tx:P.x+Math.cos(a)*dist,ty:P.y+Math.sin(a)*dist,t:0,fl:.35+dist/1100,fuse:kind==='frag'?1.7:0,h:0,landed:false,on:0,clap:0,born:gtime});
 }
@@ -3872,7 +3889,7 @@ function ambPower(){if(AMB&&AC)AMB.hg.gain.setTargetAtTime(.02,AC.currentTime,1.
 function ambStop(){if(!AMB||!AC)return;const a=AMB;AMB=null;const t=AC.currentTime;a.g.gain.setTargetAtTime(0,t,.5);a.hg.gain.setTargetAtTime(0,t,.5);if(a.rg)a.rg.gain.setTargetAtTime(0,t,.5);setTimeout(()=>{try{a.n.stop();a.lfo.stop();a.hum.stop();if(a.rn)a.rn.stop();a.out.disconnect();}catch(e){}},2500);}
 function finishOver(){
  state='over';cv.classList.remove('dying');
- const bk='graveloot.best'+(LAYOUT_CHAOS?'.chaos':'');let best=0,isBest=false;try{best=+localStorage.getItem(bk)||0;if(round>best){best=round;isBest=true;localStorage.setItem(bk,String(round));}}catch(e){best=Math.max(best,round);}
+ const {best,isBest}=saveBest(MAPS.findIndex(m=>m.id===MAPID),LAYOUT_CHAOS?1:0,round);
  try{const st=getStats();st.runs=(st.runs||0)+1;st.kills=(st.kills||0)+P.kills;st.pts=(st.pts||0)+P.earned;st.bestKills=Math.max(st.bestKills||0,P.kills);localStorage.setItem('strom.stats',JSON.stringify(st));}catch(e){}showBest();
  $('overN').textContent=round;$('overR').textContent=round===1?'round':'rounds';
  $('overSub').textContent=MAPS[selMap].name+' · '+(LAYOUT_CHAOS?'Chaos':'Standard')+(isBest?' · New best':'');$('overSub').classList.toggle('nb',isBest);
@@ -3880,6 +3897,7 @@ function finishOver(){
  const g=P.best;const el=$('sGun');el.textContent=`${g.name} · ${RAR[g.ri].n} ${g.label} · Lv ${g.level}`;el.style.color=RAR[g.ri].c;
  const augs=P.slots.map(k=>{const p=pdef(k);return p.n+(A(k)>1?' Lv '+A(k):'');});
  $('sAugs').textContent=augs.length?'Augments: '+augs.join(', '):'No augments picked.';
+ $('sRunStats').textContent=(P.fired||0).toLocaleString()+' bullets fired · '+objCount()+' / 7 objectives'+(EGG.state===3?' · Easter egg complete':'');
  ambStop();$('ovOver').hidden=false;LB.over();$('bAgain').focus();
 }
 function proneSpot(){for(const q of PERKS)if(Math.hypot(q.x-P.x,q.y-P.y)<75)return q;return null;}
@@ -3889,7 +3907,7 @@ let padMode=false;const PAD={st:null,prev:[],navT:0,lastRumble:0};
 function setPad(on){padMode=on;document.body.classList.toggle('pad',on);if(on&&!touchMode)$('game').classList.add('ingame');}
 function dz(x,y){const m=Math.hypot(x,y);if(m<.16)return [0,0];const k=Math.min(1,(m-.16)/.84)/m;return [x*k,y*k];}
 function readPad(dt){let gp=null;try{const ps=navigator.getGamepads?navigator.getGamepads():[];for(const g of ps)if(g&&g.connected&&g.buttons.length>=16){gp=g;break;}}catch(e){}
- if(!gp){PAD.st=null;PAD.prev=[];return;}
+ if(!gp){const lost=!!PAD.st;PAD.st=null;PAD.prev=[];if(lost&&padMode){setPad(false);resetInput();if(playing())togglePause();}return;}
  const bv=i=>gp.buttons[i]?gp.buttons[i].value:0,b=gp.buttons.map(x=>!!(x&&(x.pressed||x.value>.5)));
  const [lx,ly]=dz(gp.axes[0]||0,gp.axes[1]||0),[rx,ry]=dz(gp.axes[2]||0,gp.axes[3]||0);
  const pr=PAD.prev;PAD.prev=b;const st={lx,ly,rx,ry,l2:bv(6),r2:bv(7),b,gp,down:i=>b[i]&&!pr[i]};PAD.st=st;
@@ -3931,13 +3949,13 @@ addEventListener('gamepadconnected',e=>{if(playing())announce('Controller connec
 function syncSet(){document.querySelectorAll('#segGfx button').forEach(b=>{b.classList.toggle('on',b.dataset.v===SET.gfx);b.setAttribute('aria-pressed',b.dataset.v===SET.gfx);});
  for(const [id,k] of [['tRig','rig3d'],['tShake','shake'],['tAssist','assist'],['tDmg','dmgNums'],['tFps','fps']]){const b=$(id);b.classList.toggle('on',!!SET[k]);b.textContent=SET[k]?'On':'Off';b.setAttribute('aria-pressed',!!SET[k]);}
  $('rVol').value=Math.round(SET.vol*100);$('vNum').textContent=Math.round(SET.vol*100);$('gfxNow').textContent=qLevel[0].toUpperCase()+qLevel.slice(1);$('fpsm').hidden=!SET.fps;}
-document.querySelectorAll('#segGfx button').forEach(b=>b.onclick=()=>{SET.gfx=b.dataset.v;saveSet();AQ.ceil=2;AQ.cool=4;setQuality(SET.gfx==='auto'?(COARSE?'medium':'high'):SET.gfx);syncSet();});
+document.querySelectorAll('#segGfx button').forEach(b=>b.onclick=()=>{SET.gfx=b.dataset.v;saveSet();Object.assign(AQ,{acc:0,n:0,t:0,good:0,cool:4,rigOff:false});setQuality(SET.gfx==='auto'?(COARSE?'medium':'high'):SET.gfx);syncSet();});
 for(const [id,k] of [['tRig','rig3d'],['tShake','shake'],['tAssist','assist'],['tDmg','dmgNums'],['tFps','fps']])$(id).onclick=()=>{SET[k]=!SET[k];if(k==='rig3d')AQ.rigOff=false;saveSet();syncSet();};
 function setVol(v){SET.vol=clamp(Math.round(v*20)/20,0,1);if(MASTER)MASTER.gain.value=SET.vol;saveSet();syncSet();}
 $('rVol').oninput=()=>setVol(+$('rVol').value/100);$('vDn').onclick=()=>{setVol(SET.vol-.1);sfx('tick');};$('vUp').onclick=()=>{setVol(SET.vol+.1);sfx('tick');};
 function closePauseSets(){const ps=$('pauseSets');if(!ps.hidden){ps.hidden=true;$('tab-set').appendChild($('setPanel'));$('bSetP').textContent='Settings';}}
 $('bSetP').onclick=()=>{const ps=$('pauseSets');if(ps.hidden){ps.appendChild($('setPanel'));ps.hidden=false;$('bSetP').textContent='Close settings';}else closePauseSets();};
-syncSet();
+syncSet();$('bMute').textContent=muted?'Sound off':'Sound on';
 function renderMenuBg(){
  const t=(performance.now()-menuT0)/1000;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#050608';ctx.fillRect(0,0,W,H);
  const s=Math.max(W/WW,H/WH)*2.6,vx=W/s,vy=H/s,ox=(WW-vx)*(.5+.5*Math.sin(t*.035)),oy=(WH-vy)*(.5+.5*Math.sin(t*.026+1.3));
@@ -3967,10 +3985,12 @@ function menuHorde(t){const out=[];if(!rigReady())return out;
  for(const m of order){const x=m.x*W,y=H*(.9+.07*m.dep);ctx.globalAlpha=.7+.3*m.dep;const tl=RIG.draw(ctx,m,x,y);ctx.globalAlpha=1;
   if(tl&&tl.eyes)for(let i=0;i<tl.eyes.length;i+=2)out.push(x+tl.eyes[i],y+tl.eyes[i+1],Math.max(1,m.h*.012));}
  return out;}
-function start(){CHAOS=MODES[selMode].id==='chaos';cv.classList.remove('powering','menubg','dying');$('game').classList.add('ingame');cv.classList.add('nopower');initAudio();if(AC&&AC.state==='suspended')AC.resume();loadMap(MAPS[selMap].id);newRun();LB.begin();ambStart();$('ovStart').hidden=true;$('ovOver').hidden=true;$('ovPause').hidden=true;$('hud').hidden=false;}
-function toMenu(){state='menu';ambStop();cv.classList.remove('dying');clearAnn();colSel=null;$('cmp').hidden=true;cmpKey='';$('ztoast').classList.remove('go');$('announce').classList.remove('go');menuT0=performance.now();$('ovPause').hidden=true;$('ovOver').hidden=true;$('ovPick').hidden=true;$('hud').hidden=true;cv.classList.remove('nopower','powering');cv.classList.add('menubg');$('game').classList.remove('ingame');selMode=LAYOUT_CHAOS?1:0;buildMenu();$('ovStart').hidden=false;$('bDeploy').focus();}
+function start(){if(state!=='menu'&&state!=='over')return;resetInput();resetQuit();closePauseSets();CHAOS=MODES[selMode].id==='chaos';cv.classList.remove('powering','menubg','dying');$('game').classList.add('ingame');cv.classList.add('nopower');initAudio();if(AC&&AC.state==='suspended')AC.resume();loadMap(MAPS[selMap].id);newRun();LB.begin();ambStart();if(CHAOS&&!LAYOUT_CHAOS)announce('Chaos layout unavailable','Using Standard for this run. Try Chaos again from the menu.',1);$('ovStart').hidden=true;$('ovOver').hidden=true;$('ovPause').hidden=true;$('hud').hidden=false;}
+function toMenu(){resetInput();resetQuit();closePauseSets();state='menu';ambStop();cv.classList.remove('dying');clearAnn();colSel=null;$('cmp').hidden=true;cmpKey='';$('ztoast').classList.remove('go');$('announce').classList.remove('go');menuT0=performance.now();$('ovPause').hidden=true;$('ovOver').hidden=true;$('ovPick').hidden=true;$('hud').hidden=true;cv.classList.remove('nopower','powering');cv.classList.add('menubg');$('game').classList.remove('ingame');buildMenu();refreshIntel();refreshTip();$('ovStart').hidden=false;$('bDeploy').focus();}
 $('bDeploy').onclick=start;$('bAgain').onclick=start;$('bMenu2').onclick=toMenu;
-let quitArm=0;$('bQuit').onclick=()=>{const b=$('bQuit');if(performance.now()-quitArm<3000){b.textContent='Quit';toMenu();return;}quitArm=performance.now();b.textContent='Tap again to quit';setTimeout(()=>{b.textContent='Quit';},3000);};
+let quitArm=null,quitTimer=null;
+function resetQuit(){quitArm=null;clearTimeout(quitTimer);$('bQuit').textContent='Quit';}
+$('bQuit').onclick=()=>{if(quitArm!==null&&performance.now()-quitArm<3000){toMenu();return;}resetQuit();quitArm=performance.now();$('bQuit').textContent='Confirm quit';quitTimer=setTimeout(resetQuit,3000);};
 function showBest(){buildMenu();}
 cv.classList.add('menubg');showBest();
 Object.assign(P,{x:1280,y:1040,r:16,hp:100,maxHp:100,guns:[starter(),null,null],cur:0,perks:new Set(),augCount:{},slots:[],pts:0});
@@ -3981,32 +4001,40 @@ requestAnimationFrame(frame);
 /* ================= LEADERBOARD ================= */
 function objCount(){return [power,QUEST.step>=4,SIDE.lanternDone,ARMORY.open,ALTAR.state===2,TELE.allLinked,VAULT.open].filter(Boolean).length;}
 const LB=(()=>{
- const NK='strom.name';let token=null,posted=false,lastId=null,mode='std';
+ const NK='strom.name';let current=null,lastId=null,mode='std',map='all',loadSeq=0;
  const getName=()=>{try{return localStorage.getItem(NK)||'';}catch(e){return '';}};
  const setName=v=>{try{localStorage.setItem(NK,v);}catch(e){}};
  const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const api=(path,opt)=>fetch('/api/'+path,Object.assign({headers:{'content-type':'application/json'}},opt||{})).then(async r=>{let d={};try{d=await r.json();}catch(e){}if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;});
+ const api=async(path,opt)=>{const r=await fetch('/api/'+path,Object.assign({headers:{'content-type':'application/json'},...(typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(15000)}:{})},opt||{}));let d;try{d=await r.json();}catch(e){throw new Error('Invalid server response.');}if(!r.ok){const e=new Error(d.error||('HTTP '+r.status));e.status=r.status;throw e;}return d;};
  const inp=$('lbName');inp.value=getName();inp.addEventListener('input',()=>setName(inp.value.trim()));
- function begin(){token=null;posted=false;api('run',{method:'POST'}).then(d=>{token=d.token;}).catch(()=>{token=null;});}
- function post(name){const box=$('lbOver');name=(name||'').trim();if(!name){return;}
-  setName(name);inp.value=name;box.textContent='Posting to the leaderboard…';
-  const m=LAYOUT_CHAOS?'chaos':'std';
-  const objs=objCount(),egg=EGG.state===3;
-  api('score',{method:'POST',body:JSON.stringify({token,name,rounds:round,kills:P.kills,shots:P.fired||0,objectives:objs,egg,map:MAPS[selMap].name,mode:m})})
-   .then(d=>{posted=true;lastId=d.id;box.innerHTML=`Posted as <b>${esc(name)}</b> · <b>#${d.rank}</b> on the ${m==='chaos'?'Chaos':'Standard'} leaderboard · ${objs} / 7 objectives${egg?' ★':''} · ${(P.fired||0).toLocaleString()} bullets fired`;})
-   .catch(e=>{box.textContent='Could not post: '+e.message;});}
- function askName(msg){const box=$('lbOver');box.innerHTML=`<div>${esc(msg)}</div><div class="row"><input class="lbname" id="lbName2" maxlength="16" placeholder="Your name" spellcheck="false"><button type="button" id="lbPost">Post</button></div>`;
-  const i2=$('lbName2');$('lbPost').onclick=()=>post(i2.value);i2.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')post(i2.value);});}
- function over(){const box=$('lbOver');box.textContent='';if(posted)return;
-  if(!token){box.textContent=location.protocol.startsWith('http')?'Leaderboard is offline right now.':'';return;}
-  const n=getName();if(n)post(n);else askName('Add a name to put this run on the leaderboard.');}
+ function begin(){
+  const run={map:MAPS.find(m=>m.id===MAPID).name,mode:LAYOUT_CHAOS?'chaos':'std',posting:false,posted:false,snapshot:null};
+  current=run;run.tokenPromise=api('run',{method:'POST'}).then(d=>typeof d.token==='string'?d.token:null).catch(()=>null);
+ }
+ function visible(run){return run===current&&state==='over';}
+ function status(run,message,retry){if(!visible(run))return;const box=$('lbOver');box.textContent=message;if(retry){const b=document.createElement('button');b.type='button';b.textContent='Retry submission';b.addEventListener('click',()=>post(run,run.name));box.append(' ',b);}}
+ async function post(run,name){
+  name=(name||'').trim();if(!name||run.posted||run.posting||!run.snapshot)return;
+  run.name=name;run.posting=true;setName(name);inp.value=name;status(run,'Posting to the leaderboard…');
+  try{const token=await run.tokenPromise;if(!token){status(run,'Leaderboard unavailable when this run began. Your personal record is still saved.');return;}
+   const d=await api('score',{method:'POST',body:JSON.stringify({...run.snapshot,token,name,map:run.map,mode:run.mode})});
+   run.posted=true;lastId=d.id;status(run,`Posted as ${name} · #${d.rank} overall${d.mapRank?' · #'+d.mapRank+' on '+run.map:''} · ${run.snapshot.objectives} / 7 objectives${run.snapshot.egg?' ★':''} · ${run.snapshot.shots.toLocaleString()} bullets fired`);
+  }catch(e){if(e.status===409){run.posted=true;status(run,'This run is already on the leaderboard.');}else if(e.status===400&&/name/i.test(e.message)&&visible(run)){askName(run,e.message);}else status(run,'Could not post: '+e.message,!e.status||e.status>=500||e.status===429);}
+  finally{run.posting=false;}
+ }
+ function askName(run,message='Add a name to put this run on the leaderboard.'){const box=$('lbOver');box.innerHTML='<div>'+esc(message)+'</div><div class="row"><input class="lbname" id="lbName2" maxlength="16" placeholder="Your name" spellcheck="false" autocomplete="nickname"><button type="button" id="lbPost">Post</button></div>';
+  const i2=$('lbName2');i2.value=run.name||'';$('lbPost').onclick=()=>post(run,i2.value);i2.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')post(run,i2.value);});}
+ function over(){const run=current;$('lbOver').textContent='';if(!run||run.posted)return;
+  run.snapshot={rounds:round,kills:P.kills,shots:P.fired||0,objectives:objCount(),egg:EGG.state===3};
+  const n=getName();if(n)post(run,n);else askName(run);}
  function render(rows){const el=$('lbTable');
-  if(!rows.length){el.innerHTML='<div class="lbmsg">No runs yet. Be the first name on the wall.</div>';return;}
-  el.innerHTML='<table class="lbt"><thead><tr><th>#</th><th>Name</th><th>Round</th><th>Objectives</th><th>Kills</th><th>Bullets</th></tr></thead><tbody>'+
-   rows.map((r,i)=>`<tr${r.id===lastId?' class="me"':''}><td>${i+1}</td><td>${esc(r.name)}</td><td class="rd">${r.rounds}</td><td>${r.objectives||0} / 7${r.egg?' <span class="egg" title="Easter egg complete">★</span>':''}</td><td>${r.kills.toLocaleString()}</td><td>${r.shots.toLocaleString()}</td></tr>`).join('')+'</tbody></table>';}
- function load(){const el=$('lbTable');el.innerHTML='<div class="lbmsg">Loading…</div>';
-  api('leaderboard?mode='+mode+'&limit=50').then(d=>render(d.scores||[])).catch(()=>{el.innerHTML='<div class="lbmsg">Leaderboard is offline right now.</div>';});}
- document.querySelectorAll('#lbModes button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#lbModes button').forEach(x=>x.classList.toggle('on',x===b));load();});
+  if(!rows.length){el.innerHTML='<div class="lbmsg">No runs for this map and mode yet.</div>';return;}
+  el.innerHTML='<table class="lbt"><thead><tr><th>#</th><th>Name / map</th><th>Round</th><th>Objectives</th><th>Kills</th><th>Bullets</th></tr></thead><tbody>'+
+   rows.map((r,i)=>`<tr${r.id===lastId?' class="me"':''}><td>${i+1}</td><td>${esc(r.name)}<span class="lbmap">${esc(r.map||'Eisenhof')}</span></td><td class="rd">${r.rounds}</td><td>${r.objectives||0} / 7${r.egg?' <span class="egg" title="Easter egg complete">★</span>':''}</td><td>${r.kills.toLocaleString()}</td><td>${r.shots.toLocaleString()}</td></tr>`).join('')+'</tbody></table>';}
+ async function load(){const seq=++loadSeq,el=$('lbTable');el.innerHTML='<div class="lbmsg">Loading…</div>';
+  try{const d=await api('leaderboard?'+new URLSearchParams({mode,map,limit:'50'}));if(seq===loadSeq)render(d.scores||[]);}catch(e){if(seq===loadSeq)el.innerHTML='<div class="lbmsg">Leaderboard is offline right now. Select Refresh to try again.</div>';}}
+ function filter(id,attr,change){const buttons=[...document.querySelectorAll('#'+id+' button[data-'+attr+']')];for(const b of buttons){b.setAttribute('aria-pressed',b.classList.contains('on'));b.onclick=()=>{change(b.dataset[attr]);for(const x of buttons){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);}load();};}}
+ filter('lbModes','m',v=>mode=v);filter('lbMaps','map',v=>map=v);$('lbRefresh').onclick=load;
  return {begin,over,load};
 })();
 </script>
