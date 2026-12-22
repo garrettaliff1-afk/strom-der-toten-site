@@ -32,6 +32,16 @@ html,body{height:100%;background:var(--ink);color:var(--text);font-family:var(--
 #roundNum{transform-origin:left center;min-height:.85em;font-family:var(--display);font-size:clamp(40px,7vw,64px);line-height:1;color:var(--blood);text-shadow:0 2px 0 #3a0d0a,0 0 18px rgba(210,58,46,.45)}
 #obj{margin-top:8px;font-size:12px;font-weight:600;line-height:1.35;padding:4px 8px;border-left:3px solid var(--gold);background:rgba(0,0,0,.45);color:var(--text)}
 #obj small{display:block;color:var(--dim);font-weight:600}
+#navHud{margin-top:7px;width:min(196px,100%);font-size:11px;color:var(--dim)}
+#bMap{pointer-events:auto;width:100%;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 7px;text-align:left;background:rgba(0,0,0,.68);border:1px solid var(--line);border-radius:4px;color:var(--text);font:600 11px var(--body);cursor:pointer}
+#bMap[aria-expanded=true]{border-color:var(--gold)}
+#mapKey{color:var(--gold);white-space:nowrap}
+#miniPanel{background:#07080a;border:1px solid var(--line);border-radius:4px;padding:3px;margin-top:3px}
+#miniMap{width:100%;height:auto;display:block;border-radius:2px}
+#miniLegend{font-size:10px;line-height:1.35;text-align:center;color:var(--dim);padding:3px 0 1px}
+#ammoStatus{font-size:11px;font-weight:700;color:var(--gold);min-height:0;margin-top:2px}
+#wcard.empty #wammo,#wcard.empty #ammoStatus{color:#ff786b}
+#wcard.low #wammo{color:var(--gold)}
 #augs{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .chip{font-size:11px;font-weight:600;padding:2px 7px;border-radius:3px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--text);white-space:nowrap}
 #tr{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));text-align:right}
@@ -433,8 +443,8 @@ body.pad #game.ingame #cv{cursor:none}
   <canvas id="cv2"></canvas>
   <div id="grain" hidden></div>
   <div id="hud" hidden>
-    <div id="tl"><div id="roundNum">1</div><div class="lbl">Round · <span id="left">0</span> left</div><div id="hprow"><div id="hpbar"><i id="hpfill"></i><i id="hpshield"></i><span id="hptxt"></span></div><div id="perks"></div></div><div id="stambar"><i id="stamfill"></i></div><div id="obj"></div><div id="augs"></div></div>
-    <div id="tr"><div id="ptwrap"><div id="pts">500</div><div id="ptfx"></div></div><div class="lbl">Points</div><div id="wcard" class="card"><div id="wtop"><canvas id="wicon" width="88" height="36"></canvas><div id="wammo"></div></div><div id="wname"></div><div id="wsub"></div><div id="wrel"><i id="wrelf"></i></div></div><div id="wcard2"></div><div id="nadeHud"></div><div id="pups"></div></div>
+    <div id="tl"><div id="roundNum">1</div><div class="lbl">Round · <span id="left">0</span> left</div><div id="hprow"><div id="hpbar"><i id="hpfill"></i><i id="hpshield"></i><span id="hptxt"></span></div><div id="perks"></div></div><div id="stambar"><i id="stamfill"></i></div><div id="obj"></div><div id="navHud"><button id="bMap" type="button" aria-expanded="false" aria-controls="miniPanel"><span id="zoneHud">Map</span><span id="mapKey">Map · N</span></button><div id="miniPanel" hidden><canvas id="miniMap" width="216" height="152" aria-label="Tactical map showing your location and objectives"></canvas><div id="miniLegend"><span style="color:#fff">●</span> You · <span style="color:#f0b347">B</span> Box · <span style="color:#ff8a1f">F</span> Forge · <span style="color:#70d5ff">P</span> Power</div></div></div><div id="augs"></div></div>
+    <div id="tr"><div id="ptwrap"><div id="pts">500</div><div id="ptfx"></div></div><div class="lbl">Points</div><div id="wcard" class="card"><div id="wtop"><canvas id="wicon" width="88" height="36"></canvas><div id="wammo"></div></div><div id="wname"></div><div id="wsub"></div><div id="wrel"><i id="wrelf"></i></div><div id="ammoStatus" hidden></div></div><div id="wcard2"></div><div id="nadeHud"></div><div id="pups"></div></div>
     <div id="fpsm" hidden></div><div id="topbtns"><button id="bPause" type="button">Pause</button><button id="bMute" type="button">Sound on</button></div>
     <div id="bc">
       <div id="prompt"></div>
@@ -505,8 +515,8 @@ body.pad #game.ingame #cv{cursor:none}
         <section id="tab-ctl" class="tab" hidden>
           <div class="lbl msh">Controls</div>
           <div class="ctl">
-            <div><b>Keyboard &amp; mouse</b><dl><dt><kbd>WASD</kbd></dt><dd>Move</dd><dt>Mouse</dt><dd>Aim and fire</dd><dt><kbd>Shift</kbd></dt><dd>Sprint (lowers your gun)</dd><dt><kbd>R</kbd></dt><dd>Reload</dd><dt><kbd>Q</kbd></dt><dd>Swap weapon</dd><dt><kbd>V</kbd> <kbd>F</kbd></dt><dd>Knife</dd><dt><kbd>G</kbd></dt><dd>Throw grenade or Cymbal Monkey (aims at the cursor)</dd><dt><kbd>E</kbd></dt><dd>Buy, use, pick up, repair (hold)</dd><dt><kbd>C</kbd></dt><dd>Matt Method (search under perk machines)</dd><dt><kbd>Esc</kbd></dt><dd>Pause</dd><dt><kbd>M</kbd></dt><dd>Mute</dd></dl></div>
-            <div><b>PS5 controller</b><dl><dt>L stick</dt><dd>Move · L3 sprint</dd><dt>R stick</dt><dd>Aim</dd><dt>R2</dt><dd>Fire (fires where you face if not aiming)</dd><dt>L2</dt><dd>Steady aim with a little assist</dd><dt>□</dt><dd>Use, buy, repair (hold) · reload when nothing is near</dd><dt>✕</dt><dd>Use</dd><dt>△</dt><dd>Swap weapon</dd><dt>R1 / L1</dt><dd>Grenade or Cymbal Monkey</dd><dt>R3</dt><dd>Knife</dd><dt>○</dt><dd>Matt Method</dd><dt>Options</dt><dd>Pause · in menus, Deploy</dd><dt>D-pad / ✕</dt><dd>Navigate menus · L1/R1 switch tabs</dd></dl></div>
+            <div><b>Keyboard &amp; mouse</b><dl><dt><kbd>WASD</kbd></dt><dd>Move</dd><dt>Mouse</dt><dd>Aim and fire</dd><dt><kbd>Shift</kbd></dt><dd>Sprint (lowers your gun)</dd><dt><kbd>R</kbd></dt><dd>Reload</dd><dt><kbd>Q</kbd></dt><dd>Swap weapon</dd><dt><kbd>V</kbd> <kbd>F</kbd></dt><dd>Knife</dd><dt><kbd>G</kbd></dt><dd>Throw grenade or Cymbal Monkey (aims at the cursor)</dd><dt><kbd>E</kbd></dt><dd>Buy, use, pick up, repair (hold)</dd><dt><kbd>C</kbd></dt><dd>Matt Method (search under perk machines)</dd><dt><kbd>Esc</kbd></dt><dd>Pause</dd><dt><kbd>M</kbd></dt><dd>Mute</dd><dt><kbd>N</kbd></dt><dd>Toggle tactical map</dd></dl></div>
+            <div><b>PS5 controller</b><dl><dt>L stick</dt><dd>Move · L3 sprint</dd><dt>R stick</dt><dd>Aim</dd><dt>R2</dt><dd>Fire (fires where you face if not aiming)</dd><dt>L2</dt><dd>Steady aim with a little assist</dd><dt>□</dt><dd>Use, buy, repair (hold) · reload when nothing is near</dd><dt>✕</dt><dd>Use</dd><dt>△</dt><dd>Swap weapon</dd><dt>R1 / L1</dt><dd>Grenade or Cymbal Monkey</dd><dt>R3</dt><dd>Knife</dd><dt>○</dt><dd>Matt Method</dd><dt>Options</dt><dd>Pause · in menus, Deploy</dd><dt>D-pad up / down</dt><dd>Toggle tactical map / reload</dd><dt>D-pad / ✕</dt><dd>Navigate menus · L1/R1 switch tabs</dd></dl></div>
             <div><b>Touch</b><dl><dt>Left thumb</dt><dd>Move</dd><dt>Right thumb</dt><dd>Aim and fire</dd><dt>Sprint</dt><dd>Toggle sprint</dd><dt>Knife</dt><dd>Melee in the way you face</dd><dt>Use</dt><dd>Changes to Pickup, Buy, Repair and so on</dd><dt>Swap · Reload</dt><dd>Weapon handling</dd><dt>Nade</dt><dd>Throw a grenade the way you are aiming</dd></dl></div>
           </div>
         </section>
@@ -523,6 +533,8 @@ body.pad #game.ingame #cv{cursor:none}
             <div class="srow"><div><b>3D characters</b><small>Turn off on very old devices</small></div><button type="button" class="tog" id="tRig"></button></div>
             <div class="srow"><div><b>Screen shake</b></div><button type="button" class="tog" id="tShake"></button></div>
             <div class="srow"><div><b>Aim assist</b><small>Touch and controller</small></div><button type="button" class="tog" id="tAssist"></button></div>
+            <div class="srow"><div><b>Camera lead</b><small>Look ahead while aiming or moving</small></div><button type="button" class="tog" id="tLead"></button></div>
+            <div class="srow"><div><b>Tactical map</b><small>Show your location and key objectives during play</small></div><button type="button" class="tog" id="tMap"></button></div>
             <div class="srow"><div><b>Damage numbers</b></div><button type="button" class="tog" id="tDmg"></button></div>
             <div class="srow"><div><b>Show FPS</b></div><button type="button" class="tog" id="tFps"></button></div>
           </div>
@@ -573,12 +585,12 @@ const rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.len
 const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return Math.abs(d);};
 /* ---------- settings (saved per browser) and graphics quality ---------- */
 const SET=(()=>{
- const defaults={gfx:'auto',rig3d:true,shake:true,assist:true,dmgNums:true,vol:.85,fps:false,muted:false};
+ const defaults={gfx:'auto',rig3d:true,shake:true,assist:true,dmgNums:true,vol:.85,fps:false,muted:false,lead:true,miniMap:false};
  try{const saved=JSON.parse(localStorage.getItem('strom.settings')||'{}');
   if(!saved||typeof saved!=='object')return defaults;
   if(['auto','high','medium','low'].includes(saved.gfx))defaults.gfx=saved.gfx;
   if(typeof saved.vol==='number'&&Number.isFinite(saved.vol))defaults.vol=clamp(saved.vol,0,1);
-  for(const k of ['rig3d','shake','assist','dmgNums','fps','muted'])if(typeof saved[k]==='boolean')defaults[k]=saved[k];
+  for(const k of ['rig3d','shake','assist','dmgNums','fps','muted','lead','miniMap'])if(typeof saved[k]==='boolean')defaults[k]=saved[k];
  }catch(e){}return defaults;
 })();
 function saveSet(){try{localStorage.setItem('strom.settings',JSON.stringify(SET));}catch(e){}}
@@ -1747,32 +1759,35 @@ function sfx(k){if(!AC||muted)return;const t=AC.currentTime;try{
 const keys={};let mouse={x:0,y:0,down:false};
 const stickL={id:null,ox:0,oy:0,dx:0,dy:0},stickR={id:null,ox:0,oy:0,dx:0,dy:0};
 const playing=()=>state==='play'||state==='between'||state==='cleared';
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;wakeAudio();if(padMode)setPad(false);
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();wakeAudio();
  if(state==='menu'||state==='over'||state==='pick'||state==='dying')return;
  if(k==='escape'||k==='p'){if(!e.repeat){e.preventDefault();togglePause();}return;}
- if(state==='paused'||e.repeat)return;
- if(k==='r')startReload();else if(k==='q')swapGun();else if(k==='e')useAction();else if(k==='m')toggleMute();else if(k==='v'||k==='f')melee();else if(k==='g')throwNade();else if(k==='c')goProne();});
+ if(!playing())return;
+ if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift','r','q','e','m','n','v','f','g','c'].includes(k))return;
+ e.preventDefault();if(padMode)setPad(false);if(touchMode)setTouch(false);keys[k]=true;
+ if(e.repeat)return;
+ if(k==='r')startReload();else if(k==='q')swapGun();else if(k==='e')useAction();else if(k==='m')toggleMute();else if(k==='n')toggleMap();else if(k==='v'||k==='f')melee();else if(k==='g')throwNade();else if(k==='c')goProne();});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
-function resetInput(){for(const k in keys)keys[k]=false;mouse.down=false;for(const s of [stickL,stickR]){s.id=null;s.dx=s.dy=0;}P.useHeld=false;}
+function resetInput(){for(const k in keys)keys[k]=false;mouse.down=false;for(const s of [stickL,stickR]){s.id=null;s.dx=s.dy=0;}P.useHeld=false;P.sprintToggle=false;}
 addEventListener('blur',()=>{resetInput();if(playing())togglePause();});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
- wakeAudio();
+ if(!playing())return;wakeAudio();
  if(e.pointerType==='touch'){setTouch();const s=e.clientX<W*.5?stickL:stickR;if(s.id!==null)return;s.id=e.pointerId;s.ox=e.clientX;s.oy=e.clientY;s.dx=s.dy=0;}
- else{mouse.x=e.clientX;mouse.y=e.clientY;if(e.button===0)mouse.down=true;}
+ else{if(padMode)setPad(false);if(touchMode)setTouch(false);mouse.moved=true;mouse.x=e.clientX;mouse.y=e.clientY;if(e.button===0)mouse.down=true;}
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
 });
 addEventListener('pointermove',e=>{
- if(e.pointerType!=='touch'){mouse.moved=true;if(padMode&&(Math.abs(e.movementX)+Math.abs(e.movementY)>4))setPad(false);}
+ if(e.pointerType!=='touch'){mouse.moved=true;if(playing()&&stickL.id===null&&stickR.id===null&&Math.abs(e.movementX)+Math.abs(e.movementY)>4){if(padMode)setPad(false);if(touchMode)setTouch(false);}}
  if(e.pointerType==='touch'){for(const s of [stickL,stickR])if(s.id===e.pointerId){let dx=e.clientX-s.ox,dy=e.clientY-s.oy;const m=Math.hypot(dx,dy),R=60;if(m>R){dx*=R/m;dy*=R/m;}s.dx=dx/R;s.dy=dy/R;}}
  else{mouse.x=e.clientX;mouse.y=e.clientY;}
 });
 function endPtr(e){for(const s of [stickL,stickR])if(s.id===e.pointerId){s.id=null;s.dx=s.dy=0;}if(e.pointerType!=='touch')mouse.down=false;}
 addEventListener('pointerup',endPtr);addEventListener('pointercancel',endPtr);
-function setTouch(){if(touchMode)return;touchMode=true;$('tbtns').hidden=false;$('game').classList.add('touch');}
+function setTouch(on=true){if(touchMode===on)return;if(on&&padMode)setPad(false);resetInput();touchMode=on;$('tbtns').hidden=!on;$('game').classList.toggle('touch',on);}
 function tap(id,fn){const el=$(id);const up=()=>el.classList.remove('press');for(const ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,up);el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();wakeAudio();el.classList.add('press');if(playing())fn();});}
 tap('bNade',()=>throwNade());tap('bProne',()=>goProne());tap('bSprint',()=>{if(P.drink)return;P.sprintToggle=!P.sprintToggle;});tap('bKnife',()=>melee());{const bu=$('bUse');bu.addEventListener('pointerdown',()=>{P.useHeld=true;});for(const ev of ['pointerup','pointercancel','pointerleave'])bu.addEventListener(ev,()=>{P.useHeld=false;});}tap('bUse',()=>useAction());tap('bSwap',()=>swapGun());tap('bRel',()=>startReload());
-$('bPause').onclick=()=>togglePause();$('bMute').onclick=()=>toggleMute();
+$('bPause').onclick=()=>togglePause();$('bMute').onclick=()=>toggleMute();$('bMap').onclick=()=>{if(playing())toggleMap();};
 function toggleMute(){muted=!muted;SET.muted=muted;if(AMB)AMB.out.gain.value=muted?0:1;saveSet();$('bMute').textContent=muted?'Sound off':'Sound on';}
 function togglePause(){
  if(state==='paused'){resetInput();resetQuit();state=prevState;$('ovPause').hidden=true;closePauseSets();wakeAudio();return;}
@@ -1815,10 +1830,22 @@ function buildPause(){
  $('pauseBody').querySelectorAll('canvas[data-perk]').forEach(c=>perkArt(c,pdef(c.dataset.perk),true));
  drawMinimap($('mmap'));
 }
-function drawMinimap(cv){
- const c=cv.getContext('2d'),sx=cv.width/GW,sy=cv.height/GH;c.fillStyle='#07080a';c.fillRect(0,0,cv.width,cv.height);
+function drawMapBase(c,cv){
+ const sx=cv.width/GW,sy=cv.height/GH;c.fillStyle='#07080a';c.fillRect(0,0,cv.width,cv.height);
  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const i=y*GW+x;if(!grid[i])continue;const d=doorOf[i];
   c.fillStyle=d>=0&&!DOORS[d].open?'#6b4c2c':active[zoneOf[i]]?'#3a414b':'#191c21';c.fillRect(x*sx,y*sy,sx+.5,sy+.5);}
+}
+function drawMinimap(cv,compact=false){
+ const c=cv.getContext('2d'),sx=cv.width/GW,sy=cv.height/GH;
+ if(compact){
+  const key=LVER+':'+DOORS.map(d=>+d.open).join('')+':'+active.map(Number).join('');
+  if(!cv._base||cv._baseKey!==key){const base=cv._base||(cv._base=document.createElement('canvas'));base.width=cv.width;base.height=cv.height;drawMapBase(base.getContext('2d'),base);cv._baseKey=key;}
+  c.drawImage(cv._base,0,0);
+  const marker=(x,y,label,col)=>{const px=x/CS*sx,py=y/CS*sy;c.font='bold 10px sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#07080a';c.strokeText(label,px,py);c.fillStyle=col;c.fillText(label,px,py);};
+  if(!CRATE.away){const b=crateXY();marker(b.x,b.y,'B','#f0b347');}marker(FORGE.x,FORGE.y,'F','#ff8a1f');marker(POWER.x,POWER.y,'P',power?'#5ad67a':'#70d5ff');
+  c.fillStyle='#fff';c.beginPath();c.arc(P.x/CS*sx,P.y/CS*sy,3,0,7);c.fill();c.strokeStyle='#5fd4ff';c.lineWidth=1.5;c.beginPath();c.moveTo(P.x/CS*sx,P.y/CS*sy);c.lineTo(P.x/CS*sx+Math.cos(P.aim)*7,P.y/CS*sy+Math.sin(P.aim)*7);c.stroke();return;
+ }
+ drawMapBase(c,cv);
  const dot=(x,y,col,r=3)=>{c.fillStyle=col;c.beginPath();c.arc(x/CS*sx,y/CS*sy,r,0,7);c.fill();};
  c.font='600 9px sans-serif';c.fillStyle='rgba(230,233,237,.6)';c.textAlign='center';
  const cen={};ZR.forEach((r,z)=>cen[z]=[(r[0]+r[1]+1)/2*CS,(r[2]+r[3]+1)/2*CS]);for(const z in cen)c.fillText(ZONES[z].n,cen[z][0]/CS*sx,cen[z][1]/CS*sy);
@@ -1832,7 +1859,19 @@ function drawMinimap(cv){
  for(const z of zombies)if(z.kind==='boss'||z.kind==='warden')dot(z.x,z.y,'#ff5a6e',3);
  dot(P.x,P.y,'#ffffff',4.5);c.strokeStyle='#5fd4ff';c.lineWidth=2;c.beginPath();c.moveTo(P.x/CS*sx,P.y/CS*sy);c.lineTo(P.x/CS*sx+Math.cos(P.aim)*10,P.y/CS*sy+Math.sin(P.aim)*10);c.stroke();
 }
-function startReload(){const g=P.guns[P.cur];if(!g||P.reloadT>0)return;if(P.sprint){P.sprint=false;P.sprintToggle=false;}const m=magOf(g);if(g.ammo>=m)return;if(!g.infinite&&!A('bottom')&&g.reserve<=0){announce('No ammo','Find a Max Ammo, a wall buy, or a new gun',1);return;}P.reloadMax=P.reloadT=g.rel*relMul();reloadSound(P.reloadT);if(!g.ww)parts.push({x:P.x+Math.cos(P.aim)*12,y:P.y+Math.sin(P.aim)*12,vx:Math.cos(P.aim+1.6)*60,vy:Math.sin(P.aim+1.6)*60,t:0,max:.9,col:'#2a2d31',s:5});}
+let miniAt=-Infinity,miniZone=-1;
+function toggleMap(){SET.miniMap=!SET.miniMap;miniAt=-Infinity;saveSet();syncSet();}
+function updateMiniMap(){
+ const now=performance.now(),panel=$('miniPanel');if(panel.hidden===SET.miniMap){panel.hidden=!SET.miniMap;$('bMap').setAttribute('aria-expanded',String(SET.miniMap));}
+ setT($('mapKey'),SET.miniMap?(padMode?'Hide · ↑':touchMode?'Hide':'Hide · N'):(padMode?'Map · ↑':touchMode?'Map':'Map · N'));
+ if(!playing()||now-miniAt<200)return;miniAt=now;
+ const x=Math.floor(P.x/CS),y=Math.floor(P.y/CS),i=y*GW+x,z=x>=0&&x<GW&&y>=0&&y<GH&&grid[i]?zoneOf[i]:-1;
+ if(z>=0)miniZone=z;setT($('zoneHud'),ZONES[miniZone]?.n||'Map');
+ if(SET.miniMap)drawMinimap($('miniMap'),true);
+}
+function hasReserve(g){return !!(g.infinite||A('bottom')||g.reserve>0);}
+function ammoState(g){if(P.reloadT>0)return 'reloading';if(g.ammo<=0)return hasReserve(g)?'reload':'empty';return g.ammo<=Math.max(1,Math.floor(magOf(g)*.25))?'low':'';}
+function startReload(quiet=false){const g=P.guns[P.cur];if(!g||P.reloadT>0||P.drink||P.prone>0)return;const m=magOf(g);if(g.ammo>=m)return;if(!hasReserve(g)){if(!quiet&&gtime-(g.noAmmoT??-Infinity)>=3){g.noAmmoT=gtime;announce('No ammo','Find a Max Ammo, a wall buy, or a new gun',1);}return;}if(P.sprint){P.sprint=false;P.sprintToggle=false;}P.reloadMax=P.reloadT=g.rel*relMul();reloadSound(P.reloadT);if(!g.ww)parts.push({x:P.x+Math.cos(P.aim)*12,y:P.y+Math.sin(P.aim)*12,vx:Math.cos(P.aim+1.6)*60,vy:Math.sin(P.aim+1.6)*60,t:0,max:.9,col:'#2a2d31',s:5});}
 function finishReload(){const g=P.guns[P.cur];if(!g)return;if(g.x==='ace')g.memento=6;const need=magOf(g)-g.ammo;if(g.infinite||A('bottom')){g.ammo+=need;return;}const take=Math.min(need,g.reserve);g.ammo+=take;g.reserve-=take;}
 const slotsN=()=>P.perks.has('mule')?3:2;
 function swapGun(){if(P.drink)return;const n=slotsN();let nx=-1;for(let k=1;k<n;k++){const i=(P.cur+k)%n;if(P.guns[i]){nx=i;break;}}if(nx<0)return;P.cur=nx;P.reloadT=0;P.fireCd=Math.max(P.fireCd,.15);sfx('swap');}
@@ -2053,7 +2092,7 @@ function mkBullet(g,a,o){const sp=g.spd*rand(.93,1.05),lat=(o&&o.lat)||0,mx=P.x+
  bullets.push(Object.assign({x:mx,y:my,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:g.life,age:0,dmg,wolf:g.x==='gjally',pierce:g.pierce+A('pierce'),hit:new Set(),gun:g,elem:g.elem,splash:g.splash,trait:g.trait,child:false,bounce:g.trait==='ricochet'?2:0,r:g.splash?6:3,hitAny:false},o||{}));}
 function fire(){
  const g=P.guns[P.cur];if(!g||P.reloadT>0||P.drink||P.sprint)return;
- if(g.ammo<=0){startReload();return;}
+ if(g.ammo<=0){startReload(true);return;}
  let shots=0;
  while(P.fireCd<=0&&g.ammo>0&&shots<3){
   shots++;P.fired++;P.fireCd+=1/(g.rate*rateMul()*(g.x==='sweet'?g.spin:1)*(g.wolfT>0?1.6:1));
@@ -2061,7 +2100,7 @@ function fire(){
   if(g.ww)wonderShot(g);else{normalShot(g);if(g.type!=='launcher')ejectCasing(g);}
   muzzle=.06;if(QL.fx>=1&&PUFFN<70&&Math.random()<.45){const ca=Math.cos(P.aim),sa=Math.sin(P.aim);parts.push({x:P.x+ca*30,y:P.y+sa*30-GUNH*.7,vx:ca*rand(18,40)+rand(-8,8),vy:sa*rand(18,40)-rand(6,16),ry:-18,t:0,max:rand(.55,.95),col:'#a09a90',s:rand(3,5.5),k:'puff',a:.2});}if(padMode)rumble(g.type==='shotgun'||g.type==='sniper'||g.type==='launcher'?.35:0,.18,45);
  }
- if(g.ammo<=0)startReload();
+ if(g.ammo<=0)startReload(true);
 }
 function normalShot(g){
  const b=P.aim,s=()=>rand(-g.spr,g.spr);
@@ -2235,11 +2274,11 @@ function update(dt){
  let firing=false,aimIn=false;
  if(padMode&&PAD.st){const ps=PAD.st,m=Math.hypot(ps.rx,ps.ry);firing=ps.r2>.3;if(m>.25){P.aim=Math.atan2(ps.ry,ps.rx);aimIn=true;}else if(firing||ps.l2>.4)P.aim=P.faceA??P.aim;if(ps.l2>.4||firing)aimIn=true;}
  else if(touchMode&&stickR.id!==null){const m=Math.hypot(stickR.dx,stickR.dy);if(m>.2){P.aim=Math.atan2(stickR.dy,stickR.dx);aimIn=true;}firing=m>.35;}
- else if(!touchMode||mouse.down){const wx=CAM.x+mouse.x/ZOOM,wy=CAM.y+mouse.y/ZOOM+GUNH;P.aim=Math.atan2(wy-P.y,wx-P.x);firing=mouse.down;}
+ else if(!touchMode&&(mouse.moved||mouse.down)){const wx=CAM.x+mouse.x/ZOOM,wy=CAM.y+mouse.y/ZOOM+GUNH;P.aim=Math.atan2(wy-P.y,wx-P.x);firing=mouse.down;}
  if(aimIn&&SET.assist)P.aim=assistAim(P.aim);
  if(state==='dying'||P.prone>0){mx=my=0;firing=false;}
  if(P.prone>0){P.prone-=dt;const q=P.proneP;if(q&&!q.coins&&P.prone<.75){q.coins=true;addPts(100);sfx('coins');for(let i=0;i<14;i++){const a2=rand(0,6.28),sp2=rand(40,140);parts.push({x:P.x+rand(-10,10),y:P.y-6,vx:Math.cos(a2)*sp2,vy:Math.sin(a2)*sp2-60,t:0,max:rand(.4,.8),col:pick(['#f0c24a','#ffe08a','#c9a14a']),s:rand(2,3.5)});}}if(P.prone<=0)P.prone=0;}
- {let tx=0,ty=0;if(!touchMode&&!padMode){if(mouse.moved){tx=clamp((mouse.x-W/2)/ZOOM*.2,-130,130);ty=clamp((mouse.y-H/2)/ZOOM*.2,-95,95);}}else if(aimIn){tx=Math.cos(P.aim)*70;ty=Math.sin(P.aim)*60;}else if(ml>.1){tx=mx*36;ty=my*30;}
+ {let tx=0,ty=0;if(SET.lead&&!touchMode&&!padMode){if(mouse.moved){tx=clamp((mouse.x-W/2)/ZOOM*.2,-130,130);ty=clamp((mouse.y-H/2)/ZOOM*.2,-95,95);}}else if(SET.lead&&aimIn){tx=Math.cos(P.aim)*70;ty=Math.sin(P.aim)*60;}else if(SET.lead&&ml>.1){tx=mx*36;ty=my*30;}
   const lk=1-Math.exp(-dt*3.5);LEAD.x+=(tx-LEAD.x)*lk;LEAD.y+=(ty-LEAD.y)*lk;}
  HM.t=Math.max(0,HM.t-dt);for(const h of HURTD)h.t-=dt*.9;if(HURTD.length&&HURTD[0].t<=0)HURTD=HURTD.filter(h=>h.t>0);
  if(P.hp>0&&P.hp<P.maxHp*.35&&state==='play'){P.hbT=(P.hbT||0)-dt;if(P.hbT<=0){P.hbT=P.hp<P.maxHp*.2?.62:.86;sfx('heart');}}
@@ -3547,7 +3586,7 @@ function objText(){
  const sl=sideLine();return `${o}<small>${sl||(CRATE.away?'Mystery Box is moving…':'Mystery Box: '+cz)}</small>`;
 }
 function hud(){
- if(SET.fps&&AQ.fps)setT($('fpsm'),AQ.fps+' fps · '+qLevel);
+ updateMiniMap();if(SET.fps&&AQ.fps)setT($('fpsm'),AQ.fps+' fps · '+qLevel);
  {const mk=P.tac==='monkey',mx=nadeMax(),key=P.tac+P.nades+touchMode+padMode;const nh=$('nadeHud');if(nh._k!==key){nh._k=key;nh.style.setProperty('--nc',mk?'#38f2d6':'#9aa3ad');nh.innerHTML=`${padMode?'<b style="color:var(--text)">R1</b> · ':touchMode?'':'<b style="color:var(--text)">G</b> · '}${mk?'Cymbal Monkey':'Frag'} `+Array.from({length:mx},(_,i)=>`<i class="${i<P.nades?'f':''}"></i>`).join('');$('nadeN').textContent=P.nades;$('nadeL').textContent=mk?'Monkey':'Nade';$('bNade').classList.toggle('mk',mk);$('bNade').classList.toggle('off',P.nades<=0);}}
  {const sb=$('stambar'),mx=P.stamMax||4.5;$('stamfill').style.width=Math.max(0,(P.stam??mx)/mx*100)+'%';sb.classList.toggle('on',!!P.sprint||(P.stam??mx)<mx-.01);sb.classList.toggle('w',!!P.winded);$('bSprint').classList.toggle('hot',!!P.sprint||!!P.sprintToggle);}
  {const now=performance.now();if(ptsAcc&&now-ptsFlushT>120){ptFloat('+'+ptsAcc.toLocaleString(),timers.dbl>0||A('midas')?'#5ad67a':'#f0b347');ptsAcc=0;ptsFlushT=now;}}
@@ -3557,8 +3596,10 @@ function hud(){
  const g=P.guns[P.cur],wc=$('wcard');wc.style.setProperty('--rc',RAR[g.ri].c);wc.classList.toggle('forged',!!g.forged);
  setT($('wname'),g.name);
  {const ic=$('wicon'),key=g.type+RAR[g.ri].c+(g.forged?gtime.toFixed(1):'');if(ic._v!==key){ic._v=key;const c2=ic.getContext('2d');c2.clearRect(0,0,88,36);gunIcon(c2,g.type,44,18,80,g.forged?`hsl(${(gtime*200)%360},90%,62%)`:RAR[g.ri].c);}}
- const ammoTxt=P.reloadT>0?'···':String(g.ammo),resTxt=g.infinite?'∞':String(g.reserve);
+ const ammoTxt=P.reloadT>0?'···':String(g.ammo),resTxt=g.infinite||A('bottom')?'∞':String(g.reserve);
  setH($('wammo'),`${ammoTxt}<small> / ${resTxt}</small>`);
+ const am=ammoState(g),status=$('ammoStatus');wc.classList.toggle('empty',am==='empty');wc.classList.toggle('low',am==='low'||am==='reload');
+ const relKey=padMode?'↓':touchMode?'Reload':'R';setT(status,am==='empty'?'No ammo · swap or refill':am==='reloading'?'Reloading…':am==='reload'?'Empty · '+relKey:am==='low'?'Low ammo · '+relKey:'');status.hidden=!am;
  setT($('wsub'),subLine(g)+(g.elem?' · '+g.elem:''));
  $('wrelf').style.width=P.reloadT>0?((1-P.reloadT/P.reloadMax)*100)+'%':'0%';
  const w2=$('wcard2'),others=[];for(let k=1;k<slotsN();k++){const o=P.guns[(P.cur+k)%slotsN()];if(o)others.push(o);}
@@ -3586,7 +3627,7 @@ function hud(){
    else if(k==='mainframe')pr=TELE.linking?`<b>${K}</b> · Link the ${TELE.linking.n} pad`:PADS.some(x=>x.state===2)?(TELE.mcd>0?`Mainframe cooling · ${Math.ceil(TELE.mcd)}s`:`<b>${K}</b> · Teleport to a linked pad · <b>${teleCost()}</b>`):'Mainframe · no pads linked';
    else if(k==='vault')pr=SIDE.key?`<b>${K}</b> · Open the Cell Vault`:'Cell Vault · locked';
    else if(k==='forge')pr=QUEST.step<2?'Pack-a-Punch is dead':QUEST.step===2?`<b>${K}</b> · Install capacitors`:QUEST.step===3?`Feed it souls ${QUEST.souls} / ${QUEST.need}`:g.forged?'Already Pack-a-Punched':`<b>${K}</b> · Pack-a-Punch ${g.name} · <b>5000</b>`;
-  }else if(g.ammo===0&&!g.infinite&&g.reserve===0)pr='Out of ammo · swap, buy off a wall, or find Max Ammo';}
+  }else if(g.ammo===0&&!hasReserve(g))pr='Out of ammo · swap, buy off a wall, or find Max Ammo';}
  setH($('prompt'),pr);
  if(touchMode){let u='Use',off=!t;
   if(t){const k=t.kind,r=t.ref;
@@ -3903,15 +3944,16 @@ function finishOver(){
 function proneSpot(){for(const q of PERKS)if(Math.hypot(q.x-P.x,q.y-P.y)<75)return q;return null;}
 function goProne(){if(!playing()||P.drink||P.prone>0)return;const q=proneSpot();if(!q)return;P.prone=1.4;P.proneP=q;P.sprint=false;P.sprintToggle=false;P.reloadT=0;P.proneSide=q.x>=P.x?1:-1;sfx('thud');}
 /* ---------- controller (PS5 DualSense and other standard gamepads) ---------- */
-let padMode=false;const PAD={st:null,prev:[],navT:0,lastRumble:0};
-function setPad(on){padMode=on;document.body.classList.toggle('pad',on);if(on&&!touchMode)$('game').classList.add('ingame');}
+let padMode=false;const PAD={st:null,prev:[],navT:0,lastRumble:0,stickActive:false};
+function setPad(on){if(padMode===on)return;if(on&&touchMode)setTouch(false);resetInput();padMode=on;document.body.classList.toggle('pad',on);}
 function dz(x,y){const m=Math.hypot(x,y);if(m<.16)return [0,0];const k=Math.min(1,(m-.16)/.84)/m;return [x*k,y*k];}
 function readPad(dt){let gp=null;try{const ps=navigator.getGamepads?navigator.getGamepads():[];for(const g of ps)if(g&&g.connected&&g.buttons.length>=16){gp=g;break;}}catch(e){}
- if(!gp){const lost=!!PAD.st;PAD.st=null;PAD.prev=[];if(lost&&padMode){setPad(false);resetInput();if(playing())togglePause();}return;}
+ if(!gp){const lost=!!PAD.st;PAD.st=null;PAD.prev=[];PAD.stickActive=false;if(lost&&padMode){setPad(false);resetInput();if(playing())togglePause();}return;}
  const bv=i=>gp.buttons[i]?gp.buttons[i].value:0,b=gp.buttons.map(x=>!!(x&&(x.pressed||x.value>.5)));
  const [lx,ly]=dz(gp.axes[0]||0,gp.axes[1]||0),[rx,ry]=dz(gp.axes[2]||0,gp.axes[3]||0);
  const pr=PAD.prev;PAD.prev=b;const st={lx,ly,rx,ry,l2:bv(6),r2:bv(7),b,gp,down:i=>b[i]&&!pr[i]};PAD.st=st;
- if(!padMode&&(b.some(Boolean)||Math.hypot(lx,ly)>.4||Math.hypot(rx,ry)>.4))setPad(true);
+ const magnitude=Math.max(Math.hypot(lx,ly),Math.hypot(rx,ry)),stickEdge=magnitude>.4&&!PAD.stickActive;if(magnitude>.4)PAD.stickActive=true;else if(magnitude<.2)PAD.stickActive=false;
+ if(!padMode&&(b.some((v,i)=>v&&!pr[i])||stickEdge))setPad(true);
  if(padMode)padButtons(st,dt);}
 function rumble(strong,weak,ms){if(!padMode||!PAD.st)return;const now=performance.now();if(ms<100&&now-PAD.lastRumble<70)return;PAD.lastRumble=now;try{const a=PAD.st.gp.vibrationActuator;if(a&&a.playEffect)a.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak}).catch(()=>{});}catch(e){}}
 function padButtons(st,dt){
@@ -3919,6 +3961,7 @@ function padButtons(st,dt){
  if(playing()){
   P.useHeld=st.b[0]||st.b[2];
   if(d(9)){togglePause();return;}
+  if(d(12))toggleMap();if(d(13))startReload();
   if(d(0))useAction();
   if(d(2)){const t=nearestThing();if(t)useAction();else startReload();}
   if(d(3))swapGun();
@@ -3947,10 +3990,10 @@ function padNav(dx,dy){const c=padCands();if(!c.length)return;const a=document.a
  if(best){best.focus();best.scrollIntoView({block:'nearest'});sfx('tick');}}
 addEventListener('gamepadconnected',e=>{if(playing())announce('Controller connected','',1);});
 function syncSet(){document.querySelectorAll('#segGfx button').forEach(b=>{b.classList.toggle('on',b.dataset.v===SET.gfx);b.setAttribute('aria-pressed',b.dataset.v===SET.gfx);});
- for(const [id,k] of [['tRig','rig3d'],['tShake','shake'],['tAssist','assist'],['tDmg','dmgNums'],['tFps','fps']]){const b=$(id);b.classList.toggle('on',!!SET[k]);b.textContent=SET[k]?'On':'Off';b.setAttribute('aria-pressed',!!SET[k]);}
+ for(const [id,k] of [['tRig','rig3d'],['tShake','shake'],['tAssist','assist'],['tLead','lead'],['tMap','miniMap'],['tDmg','dmgNums'],['tFps','fps']]){const b=$(id);b.classList.toggle('on',!!SET[k]);b.textContent=SET[k]?'On':'Off';b.setAttribute('aria-pressed',!!SET[k]);}
  $('rVol').value=Math.round(SET.vol*100);$('vNum').textContent=Math.round(SET.vol*100);$('gfxNow').textContent=qLevel[0].toUpperCase()+qLevel.slice(1);$('fpsm').hidden=!SET.fps;}
 document.querySelectorAll('#segGfx button').forEach(b=>b.onclick=()=>{SET.gfx=b.dataset.v;saveSet();Object.assign(AQ,{acc:0,n:0,t:0,good:0,cool:4,rigOff:false});setQuality(SET.gfx==='auto'?(COARSE?'medium':'high'):SET.gfx);syncSet();});
-for(const [id,k] of [['tRig','rig3d'],['tShake','shake'],['tAssist','assist'],['tDmg','dmgNums'],['tFps','fps']])$(id).onclick=()=>{SET[k]=!SET[k];if(k==='rig3d')AQ.rigOff=false;saveSet();syncSet();};
+for(const [id,k] of [['tRig','rig3d'],['tShake','shake'],['tAssist','assist'],['tLead','lead'],['tMap','miniMap'],['tDmg','dmgNums'],['tFps','fps']])$(id).onclick=()=>{SET[k]=!SET[k];if(k==='rig3d')AQ.rigOff=false;if(k==='miniMap')miniAt=-Infinity;saveSet();syncSet();};
 function setVol(v){SET.vol=clamp(Math.round(v*20)/20,0,1);if(MASTER)MASTER.gain.value=SET.vol;saveSet();syncSet();}
 $('rVol').oninput=()=>setVol(+$('rVol').value/100);$('vDn').onclick=()=>{setVol(SET.vol-.1);sfx('tick');};$('vUp').onclick=()=>{setVol(SET.vol+.1);sfx('tick');};
 function closePauseSets(){const ps=$('pauseSets');if(!ps.hidden){ps.hidden=true;$('tab-set').appendChild($('setPanel'));$('bSetP').textContent='Settings';}}
@@ -3985,7 +4028,7 @@ function menuHorde(t){const out=[];if(!rigReady())return out;
  for(const m of order){const x=m.x*W,y=H*(.9+.07*m.dep);ctx.globalAlpha=.7+.3*m.dep;const tl=RIG.draw(ctx,m,x,y);ctx.globalAlpha=1;
   if(tl&&tl.eyes)for(let i=0;i<tl.eyes.length;i+=2)out.push(x+tl.eyes[i],y+tl.eyes[i+1],Math.max(1,m.h*.012));}
  return out;}
-function start(){if(state!=='menu'&&state!=='over')return;resetInput();resetQuit();closePauseSets();CHAOS=MODES[selMode].id==='chaos';cv.classList.remove('powering','menubg','dying');$('game').classList.add('ingame');cv.classList.add('nopower');initAudio();if(AC&&AC.state==='suspended')AC.resume();loadMap(MAPS[selMap].id);newRun();LB.begin();ambStart();if(CHAOS&&!LAYOUT_CHAOS)announce('Chaos layout unavailable','Using Standard for this run. Try Chaos again from the menu.',1);$('ovStart').hidden=true;$('ovOver').hidden=true;$('ovPause').hidden=true;$('hud').hidden=false;}
+function start(e){if(state!=='menu'&&state!=='over')return;resetInput();if(e?.pointerType==='touch'||(COARSE&&!padMode))setTouch();resetQuit();closePauseSets();CHAOS=MODES[selMode].id==='chaos';cv.classList.remove('powering','menubg','dying');$('game').classList.add('ingame');cv.classList.add('nopower');initAudio();if(AC&&AC.state==='suspended')AC.resume();loadMap(MAPS[selMap].id);newRun();miniAt=-Infinity;miniZone=-1;LB.begin();ambStart();if(CHAOS&&!LAYOUT_CHAOS)announce('Chaos layout unavailable','Using Standard for this run. Try Chaos again from the menu.',1);$('ovStart').hidden=true;$('ovOver').hidden=true;$('ovPause').hidden=true;$('hud').hidden=false;}
 function toMenu(){resetInput();resetQuit();closePauseSets();state='menu';ambStop();cv.classList.remove('dying');clearAnn();colSel=null;$('cmp').hidden=true;cmpKey='';$('ztoast').classList.remove('go');$('announce').classList.remove('go');menuT0=performance.now();$('ovPause').hidden=true;$('ovOver').hidden=true;$('ovPick').hidden=true;$('hud').hidden=true;cv.classList.remove('nopower','powering');cv.classList.add('menubg');$('game').classList.remove('ingame');buildMenu();refreshIntel();refreshTip();$('ovStart').hidden=false;$('bDeploy').focus();}
 $('bDeploy').onclick=start;$('bAgain').onclick=start;$('bMenu2').onclick=toMenu;
 let quitArm=null,quitTimer=null;
