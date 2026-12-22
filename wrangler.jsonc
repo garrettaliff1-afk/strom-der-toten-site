@@ -1,14 +1,36 @@
 {
   "name": "strom-der-toten-site",
-  "main": "worker.js",
+  "main": "worker-entry.js",
   "compatibility_date": "2026-11-18",
   "workers_dev": true,
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": [
+      "/api/*"
+    ]
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "strom-leaderboard", "database_id": "e9f68ef3-4d91-4e82-82b5-b226f15db182" }
+    {
+      "binding": "DB",
+      "database_name": "strom-leaderboard",
+      "database_id": "e9f68ef3-4d91-4e82-82b5-b226f15db182"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "COOP_ROOMS",
+        "class_name": "StromCoopRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "coop-v1",
+      "new_sqlite_classes": [
+        "StromCoopRoom"
+      ]
+    }
   ]
 }

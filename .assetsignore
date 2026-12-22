@@ -9,3 +9,9 @@ node_modules
 .github
 tests
 tests/**
+
+worker-entry.js
+coop/room.js
+coop/engine.js
+scripts
+scripts/**
