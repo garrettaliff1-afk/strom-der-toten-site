@@ -38,3 +38,13 @@ for(const map of Object.keys(DATA.maps)){
 test('all client art and HUD assets remain public and IDs are present',()=>{
  const html=readFileSync(new URL('../coop.html',import.meta.url),'utf8'),ignore=readFileSync(new URL('../.assetsignore',import.meta.url),'utf8');for(const id of ['field','weapon-icon','minimap','weapon-hud','perks'])assert.ok(html.includes('id="'+id+'"'));assert.ok(!ignore.includes('coop/original-art.js'));assert.ok(!ignore.includes('coop/renderer.js'));
 });
+
+test('co-op character sprint animation uses authoritative stamina changes, not input or combat changes',()=>{
+ const m=new CoopMatch('eisenhof',members,()=>.51),p=m.players[0],r=new CoopRenderer(canvas().getContext('2d'),{rig:true,mapScale:.5});
+ const s=m.snapshot();r.update(s,s.players[0],1/60);const a=r.actors.get('p'+p.id);
+ const next=structuredClone(s);next.rev++;next.players[0].stam-=.1;next.players[0].x+=22;
+ r.update(next,next.players[0],1/60);assert.equal(a.sprinting,true);
+ r.update(next,next.players[0],1/60);assert.equal(a.sprinting,true,'same snapshot should not cancel sprint');
+ const stop=structuredClone(next);stop.rev++;stop.players[0].stam+=.1;
+ r.update(stop,stop.players[0],1/60);assert.equal(a.sprinting,false);
+});
