@@ -472,7 +472,7 @@ export const RIG=(()=>{
  function helmet(b,hs,mat){b.loft(5,mat,[[.085*hs,.125*hs,.14*hs,0,-.015*hs],[.1*hs,.112*hs,.125*hs,0,-.01*hs],[.13*hs,.1*hs,.112*hs],[.19*hs,.096*hs,.106*hs],[.24*hs,.072*hs,.08*hs],[.27*hs,.03*hs,.035*hs]],{seg:18,p:2.2,ao0:.7,ao1:1});}
  function build(kind,v){
   const b=new Mb(),q={...BASEQ},o={};
-  if(kind==='player'){q.nk=1;
+  if(kind==='player'){Object.assign(q,{nk:1,th:.46,sn:.43,sh:.205,ua:.30,fa:.27,hw:.108,arm:1.08,leg:1.06});
    human(b,q,{top:1,legs:2,feet:3,hands:7,cap:true,fore:1});
    // beanie, scarf, collar, webbing, belt, pouches, pack, canteen, gaiters, coat tail
    b.loft(5,4,[[.1,.097,.107,0,-.004],[.15,.098,.108,0,-.004],[.2,.086,.096,0,-.008],[.235,.07,.078,0,-.011],[.262,.046,.052,0,-.012]],{seg:16,p:2.2,capA:false,ao0:.8,ao1:1});
@@ -799,16 +799,26 @@ precision mediump float;varying vec3 vN;varying vec3 vP;varying vec3 vW;varying 
  function posePlayer(sp,m,st){const dt=st.dt,t=st.at,aimY=yawOf(sp.aim);
   // chest snaps to the aim, hips follow the travel direction more lazily
   const moving=st.spd>.35,mvY=moving?Math.atan2(st.vx,st.vz):(st.mvY??aimY);st.mvY=mvY;
-  const sprint=sp.sprint&&moving;const sw=spr(st,'spw',sprint?1:0,90,.9,dt);
-  const aY=sprA(st,'aY',sprint?mvY:aimY,sprint?160:900,.95,dt);
-  let rel=wrapA(mvY-aY),dir=1;if(Math.abs(rel)>1.95){rel=wrapA(rel+Math.PI);dir=-1;}
-  st.mv=spr(st,'mv',cl(st.spd/1.1,0,1),70,1,dt);
-  const hY=sprA(st,'hY',aY+cl(rel,-1.15,1.15)*st.mv,190,.8,dt);ROOT.yaw=hY;bodyAcc(st,hY);
-  const gb=cl(Math.max(sw,(st.spd-2)/1.8),0,1),L=lerp(strideL(m,'walk'),strideL(m,'run'),gb);st.ph=(st.ph||0)+st.dist/L*dir;
-  locomote(m,st,'walk','run',gb,st.mv,{noArms:true,crouch:4+2*(1-st.mv),jolt:.6});
+  const sprint=sp.sprint&&moving;const sw=cl(spr(st,'spw',sprint?1:0,65,1,dt),0,1);
+  const aY=sprA(st,'aY',sprint?mvY:aimY,sprint?95:280,1,dt);
+  let rel=wrapA(mvY-aY); // continuous backward and lateral gait, without flipping phase at a sharp angle
+  const dir=Math.cos(rel),side=Math.sin(rel);
+  st.mv=cl(spr(st,'mv',cl(st.spd/2.8,0,1),48,1,dt),0,1);
+  const hY=sprA(st,'hY',aY+side*.62*st.mv*(1-sw),110,1,dt);ROOT.yaw=hY;bodyAcc(st,hY);
+  const gb=sw,L=lerp(strideL(m,'walk'),strideL(m,'run'),gb);
+  // World units intentionally move faster than a life-size figure. Bound cadence to human steps,
+  // preserving distance-driven phase and smooth acceleration rather than spinning the legs.
+  st.ph=(st.ph||0)+Math.min(st.dist/L,dt*lerp(1.65,2.55,gb))*st.mv;
+  const gaitDir=lerp(dir,1,sw),lateral=side*(1-sw);
+  locomote(m,st,'walk','run',gb,st.mv,{noArms:true,crouch:2+2*sw,jolt:.32});
+  for(const [th,sn,off,sign] of [[13,14,0,1],[16,17,.5,-1]]){
+   RX[th]*=gaitDir;RX[sn]*=lerp(.5,1,Math.abs(gaitDir));
+   RZ[th]+=lateral*Math.sin(2*Math.PI*(st.ph+off))*.20*st.mv+sign*.035;
+  }
   const tw=wrapA(aY-hY);RY[2]+=tw*.35;RY[3]+=tw*.45;RY[5]+=tw*.2-(RY[1]+RY[3])*.5;
+  RY[3]*=.8; // keep upper body steady relative to the sight line
   // posture, breathing, weight shift, lean from inertia
-  const lp=spr(st,'lnP',cl(st.aF*.04,-.25,.25),80,.6,dt),lr=spr(st,'lnR',cl(-st.aL*.035,-.3,.3),80,.6,dt);
+  const lp=spr(st,'lnP',cl(st.aF*.025,-.16,.16),55,1,dt),lr=spr(st,'lnR',cl(-st.aL*.022,-.18,.18),55,1,dt);
   const br=Math.sin(t*1.6)*(1-st.mv*.6);RX[2]+=.05+.2*sw+lp*.5+br*.012;RX[3]+=.04+.18*sw+lp*.5+br*.02;RZ[3]+=lr*.6;RZ[2]+=lr*.4;
   const idle=1-st.mv;ROOT.lx+=nz(t*.22)*.022*idle;RZ[1]+=nz(t*.22)*.04*idle;
   // hit and hurt reactions
@@ -819,15 +829,15 @@ precision mediump float;varying vec3 vN;varying vec3 vP;varying vec3 vW;varying 
   if(sp.prone>0){const k=sm(sp.prone);ROOT.rx=Math.PI/2*k*.97;ROOT.y=ROOT.y*(1-k)+.12*k;RX[5]-=1.1*k;RX[4]-=.3*k;for(const i of [13,14,15,16,17,18])RX[i]*=1-k;}
   fk2(m);
   // ---- gun: aim frame, bob with the steps, recoil spring, sprint carry, reload ----
-  const g=sp.gun,tp=g?(g.ww?'wonder':g.type):'pistol',up=[0,1,0],H=sp.gunH;
+  const g=sp.gun,tp=g?(g.ww?'wonder':g.type):'pistol',up=[0,1,0],H=sp.gunH+.19; // chest-height carry keeps both hand targets within arm reach
   if(st.shots===undefined)st.shots=sp.shots||0;if((sp.shots||0)>st.shots){const n=Math.min(3,sp.shots-st.shots),K=(KICK[tp]||.8)*(n>1?1.2:1);kick(st,'kz',-1.3*K);kick(st,'kp',-4*K);kick(st,'kr',(hsh(t*3)-.5)*3*K);kick(st,'hP',-1.4*K);kick(st,'gY',-.4*K);st.shots=sp.shots;}
   const kz=spr(st,'kz',0,420,.5,dt),kp=spr(st,'kp',0,380,.42,dt),kr=spr(st,'kr',0,300,.5,dt);
   const gY=spr(st,'gY',0,160,.4,dt),swayY=nz(t*.6)*.012*(1-st.mv*.5),swayP=nz(t*.5+9)*.01;
   const aim=aY+swayY,f=[Math.sin(aim),0,Math.cos(aim)],l=[Math.cos(aim),0,-Math.sin(aim)],bob=Math.cos(4*Math.PI*(st.ph||0))*.014*st.mv;
-  let gy=aim,gpch=kp+swayP,gr=kr,G=tp==='pistol'?[f[0]*.44-l[0]*.04,H+.04,f[2]*.44-l[2]*.04]:[f[0]*.3-l[0]*.1,H,f[2]*.3-l[2]*.1];
+  let gy=aim,gpch=kp+swayP,gr=kr,G=tp==='pistol'?[f[0]*.38-l[0]*.04,H+.04,f[2]*.38-l[2]*.04]:[f[0]*.24-l[0]*.1,H,f[2]*.24-l[2]*.1];
   G=add(add(G,f,kz),[0,bob+gY*.02,0]);
-  if(sw>.01){const bY=hY,Gs=[Math.sin(bY)*.22-Math.cos(bY)*.02,H-.12+bob,Math.cos(bY)*.22+Math.sin(bY)*.02];G=[lerp(G[0],Gs[0],sw),lerp(G[1],Gs[1],sw),lerp(G[2],Gs[2],sw)];gy=lerp(gy,bY+.9,sw);gpch=lerp(gpch,-.55,sw);}
-  const rl=sp.reload>0?sp.reload:0,rlw=spr(st,'rlw',rl>0?1:0,120,.9,dt);
+  if(sw>.01){const bY=hY,Gs=[Math.sin(bY)*.22-Math.cos(bY)*.02,H-.12+bob,Math.cos(bY)*.22+Math.sin(bY)*.02];G=[lerp(G[0],Gs[0],sw),lerp(G[1],Gs[1],sw),lerp(G[2],Gs[2],sw)];gy+=wrapA(bY+.45-gy)*sw;gpch=lerp(gpch,-.38,sw);}
+  const rl=sp.reload>0?sp.reload:0,rlw=cl(spr(st,'rlw',rl>0?1:0,85,1,dt),0,1);
   if(rlw>.01){const b=rlw*bell(rl,0,1);gr+=-.65*b;gpch+=-.3*b;G=add(add(G,[0,-.05*b,0]),f,-.07*b);}
   if(sp.knife>0){const a=sp.knife,kw=a<.85?1:1-(a-.85)/.15;gpch+=-.8*kw;G=add(G,[0,-.2*kw,0]);G=add(G,l,.12*kw);}
   if(sp.prone>0){const k=sm(sp.prone);G=add(G,[0,-H*k*.82,0]);G=add(G,f,.25*k);}
