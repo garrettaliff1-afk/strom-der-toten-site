@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100e10"><title>Strom der Toten | Online Co-op</title>
+<link rel="stylesheet" href="/coop/style.css">
+</head>
+<body>
+<main id="menu">
+ <header><a href="/strom-der-toten" class="back">‹ Solo game</a><span class="beta">ONLINE CO-OP BETA</span></header>
+ <section class="intro"><p class="eyebrow">STROM DER TOTEN</p><h1>Survive together.</h1><p>Private matches for 2–4 players. Bring your own loadout, share the battlefield.</p></section>
+ <div id="setup" class="panel">
+  <label for="name">Your callsign</label><input id="name" maxlength="20" autocomplete="nickname" placeholder="Enter your name">
+  <div class="setup-grid">
+   <form id="create"><h2>Create a lobby</h2><label for="map">Map</label><select id="map"><option value="eisenhof">Eisenhof</option><option value="lichtspiel">Lichtspielhaus</option></select><button type="submit" class="primary">Create private room</button></form>
+   <form id="join"><h2>Join a friend</h2><label for="code">Invite code</label><input id="code" maxlength="8" placeholder="XXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Join room</button></form>
+  </div>
+  <p class="muted">Co-op runs are separate from solo records and collections. The team must stay connected for a live match.</p>
+ </div>
+ <section id="lobby" class="panel" hidden>
+  <div class="room-head"><div><label>INVITE CODE</label><h2 id="room-code" class="room-code"></h2><p id="room-map" class="muted"></p></div><button id="copy">Copy invite link</button></div>
+  <div id="roster"></div>
+  <p class="muted">Everyone must ready up before the host can deploy.</p>
+  <div class="row"><button id="ready" class="primary">Ready up</button><button id="start" hidden>Deploy team</button><button id="leave">Leave room</button></div>
+ </section>
+ <p id="status" role="status" aria-live="polite"></p>
+</main>
+<section id="game" hidden aria-label="Cooperative match">
+ <canvas id="field" aria-label="Game battlefield"></canvas>
+ <div class="game-top"><div class="hud round"><small id="map-label"></small><strong id="round">ROUND 1</strong><span id="remaining"></span></div><div class="hud objective"><small>TEAM OBJECTIVES</small><strong id="objective">0 / 7</strong><div id="objective-list"></div></div><button id="quit" class="small">Leave</button></div>
+ <div id="team" class="team"></div>
+ <div id="announcement" aria-live="polite"></div>
+ <div id="prompt"></div>
+ <div class="bottom"><div class="hud personal"><small id="callsign"></small><strong id="points"></strong><div class="bar"><i id="health-bar"></i></div><span id="health"></span><div class="bar stamina"><i id="stamina"></i></div><span id="perks"></span></div><div class="hud weapon"><small id="gun-name"></small><strong id="ammo"></strong><span id="stock"></span><span id="grenades"></span><span id="notice"></span></div></div>
+ <div class="controls" id="desktop-controls">WASD · Move &nbsp; Mouse · Aim/fire &nbsp; E · Use/revive &nbsp; R · Reload &nbsp; Q · Swap &nbsp; G · Grenade &nbsp; Shift · Sprint</div>
+ <div id="touch-controls"><button data-act="interact">USE<br><small>Hold to revive</small></button><button data-act="reload">RELOAD</button><button data-act="swap">SWAP</button><button data-act="grenade">GRENADE</button></div>
+ <div id="connection" hidden role="status">Reconnecting…</div>
+ <div id="choices" class="overlay" hidden><div class="choice-card"><h2>Choose your augment</h2><p id="choice-time"></p><div id="offer-list"></div></div></div>
+ <div id="results" class="overlay" hidden><div class="choice-card"><h2>Team eliminated</h2><p id="result-title"></p><div id="result-list"></div><p class="muted">Co-op results do not affect solo leaderboards.</p><button id="return" class="primary">Return to lobbies</button></div></div>
+</section>
+<script type="module" src="/coop/client.js"></script>
+</body></html>
